@@ -74,7 +74,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="twocol"><button type="button" class="secondary" id="real-reset" disabled>잠금 해제</button><button type="button" class="primary" id="real-arm" disabled>주행 허가 (ARM)</button></div>
   <div class="manual-state" id="real-state" role="status">잠금 / 연결 대기</div>
   <div class="manual-grid" id="real-grid"><div></div><button type="button" class="primary" data-real="F" disabled><span>↑</span>전진</button><div></div><button type="button" class="primary" data-real="L" disabled><span>←</span>좌회전</button><button type="button" class="danger" id="mq-stop" disabled><span>■</span>STOP</button><button type="button" class="primary" data-real="R" disabled><span>→</span>우회전</button><button type="button" class="primary" data-real="SL" disabled><span>↶</span>제자리 좌</button><button type="button" class="primary" data-real="B" disabled><span>↓</span>후진</button><button type="button" class="primary" data-real="SR" disabled><span>↷</span>제자리 우</button></div>
-  <button class="danger" type="button" id="real-allstop" disabled>ALL STOP · 전체 정지 및 잠금</button><p class="small" id="real-pwm">목표 PWM: 0 / 0 (실측 아님)</p>
+  <button class="danger" type="button" id="real-allstop" disabled>ALL STOP · 전체 정지 및 잠금</button><p class="small" id="real-pwm">목표 PWM: 0 / 0 (실측 아님)</p><p class="small" id="real-stop-debug" role="status">최근 정지 원인: 아직 없음</p>
   <div class="details"><div>Topic: <strong>rbm/cmd/drive</strong></div><pre class="mq-json" id="mq-command-preview">송신 대기</pre></div><p id="mq-tx" class="small" role="status">송신 전</p><div class="details"><div>ACK Topic: <strong>rbm/ack</strong></div><div>ESP32 수신: <strong id="mq-esp-state" class="mq-state">대기 전</strong></div><div>ESP32 응답 시간: <strong id="mq-esp-rtt">-</strong></div><div>UNO 수신: <strong id="mq-ack-state" class="mq-state">대기 전</strong></div><div>UNO 응답 시간 (Web 왕복): <strong id="mq-ack-rtt">-</strong></div><div>실제 모터 회전/정지: <strong>미검증</strong></div></div><p class="hint">ACK는 명령 처리 확인입니다. 물리적 비상 정지 장치가 아니며 실제 RPM은 측정하지 않습니다. 기존 길안내 및 구조 화면은 여전히 시뮬레이션입니다.</p></div>
   <div class="panel"><h2>통신 기록</h2><div id="mq-log" class="mq-log" aria-live="off">아직 기록 없음</div><button class="secondary" id="mq-clear" type="button" style="margin-top:8px">기록 지우기</button></div>
 </section>
@@ -790,7 +790,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   function clearArm(){clearTimeout(armTimer);armed=false;}
   function clearAction(){if(action)clearTimeout(action.timer);action=null;}
   function localLock(){clearHold();clearArm();clearAction();unlocked=false;}
-  function fail(label){localLock();badge('mq-ack-state',label,'warn');el('real-state').textContent=label;render();}
+  function fail(label){log('오류: '+label);localLock();badge('mq-ack-state',label,'warn');el('real-state').textContent=label;render();}
 
   const stamp = t => new Date(t).toLocaleTimeString('ko-KR', {hour12:false});
   function log(message) {
@@ -856,11 +856,21 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     for(const [k,v] of sent)if(performance.now()-v.at>5000)sent.delete(k);
     if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){fail('ACK 시간 초과 · 실행 미확인');emergency();}},2500)};}
     el('mq-command-preview').textContent=JSON.stringify(payload);el('mq-tx').textContent=cmd+' 송신 요청 · 실행 미확인';
+    log(`TX ${cmd} · seq=${payload.seq} · issued_ms=${payload.issued_ms}`);
     try{client.publish('rbm/cmd/drive',JSON.stringify(payload),{qos:0,retain:false},err=>{if(err){fail('송신 실패');emergency();}});}catch(e){fail('송신 실패');return false;}
     render();return true;
   }
-  function stop(){clearHold();clearArm();clearAction();if(ready())send('STOP',true);else render();}
-  function emergency(){localLock();if(ready()){
+  function stop(reason='OTHER'){
+    const elapsed=active?Math.round(performance.now()-active.at):0;
+    const detail=`STOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
+    log(detail);el('real-stop-debug').textContent=detail;
+    clearHold();clearArm();clearAction();if(ready())send('STOP',true);else render();
+  }
+  function emergency(reason='SAFETY'){
+    const elapsed=active?Math.round(performance.now()-active.at):0;
+    const detail=`ALLSTOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
+    log(detail);el('real-stop-debug').textContent=detail;
+    localLock();if(ready()){
       // No recursive publish-error handler for the final safety message.
       const id=hex(),payload={command:'ALLSTOP',request_id:id,session,seq:++seq,issued_ms:Date.now()};
       sent.set(id,{cmd:'ALLSTOP',at:performance.now(),seq});
@@ -874,6 +884,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(!item&&!own)return;
     if(d.source==='ESP32'&&d.status==='fault'){localLock();log('안전 잠금: '+d.reason);badge('mq-ack-state','안전 잠금 · '+d.reason,'warn');render();return;}
     if(d.source==='ESP32'&&d.status==='rejected'){
+      log('ESP 거부: '+(item?.cmd||d.command||'-')+' / '+d.reason);
       if(item&&(action?.id===d.request_id||(active&&item.cmd===active.cmd))){fail('거부: '+d.reason);emergency();}return;
     }
     if(d.source==='ESP32'&&d.status==='received'&&item){badge('mq-esp-state','수신 확인','ok');el('mq-esp-rtt').textContent=Math.round(performance.now()-item.at)+' ms';return;}
@@ -881,10 +892,10 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(item){badge('mq-ack-state',d.reason+' · 실행 미검증','ok');el('mq-ack-rtt').textContent=Math.round(performance.now()-item.at)+' ms';log('UNO ACK '+item.cmd+' '+d.reason);sent.delete(d.request_id);}
     if(action?.id===d.request_id){const cmd=action.cmd;clearAction();
       if(cmd==='RESETSTOP'&&d.reason==='RESET'&&own){unlocked=true;clearArm();}
-      else if(cmd==='ARM'&&d.reason==='ARMED'&&own){armed=true;armTimer=setTimeout(()=>{if(armed&&!active)stop();},8000);}
+      else if(cmd==='ARM'&&d.reason==='ARMED'&&own){armed=true;armTimer=setTimeout(()=>{if(armed&&!active)stop('ARM_TIMEOUT');},8000);}
       else if(cmd==='STOP'){clearArm();clearHold();}
     }
-    if(own&&d.reason==='STOP'&&!d.request_id){clearHold();clearArm();clearAction();}
+    if(own&&d.reason==='STOP'&&!d.request_id){log('ESP 자체 STOP ACK 수신');clearHold();clearArm();clearAction();}
     if(d.reason==='LOCKED'&&(own||item?.cmd==='ALLSTOP'))localLock();
     if(active&&item?.cmd===active.cmd&&d.reason==='DRIVE')active.lastAck=performance.now();
     render();
@@ -930,24 +941,32 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     clearTimeout(armTimer);const cmd=b.dataset.real;
     active={cmd,pointer:e.pointerId,at:performance.now(),lastAck:performance.now(),timer:null,end:null};
     el('real-pwm').textContent='목표 PWM: '+pwm[cmd].join(' / ')+' (실측 아님)';
+    log(`PRESS ${cmd} · pointer=${e.pointerType} · buttons=${e.buttons}`);
     if(!send(cmd)){clearHold();clearArm();render();return;}
-    active.timer=setInterval(()=>{if(!active)return;if(!ready()||document.hidden||performance.now()-active.at>=1000||performance.now()-active.lastAck>=900){stop();return;}send(cmd);},200);
-    active.end=setTimeout(stop,1000);render();
+    active.timer=setInterval(()=>{
+      if(!active)return;
+      if(!ready()){stop('MQTT_NOT_READY');return;}
+      if(document.hidden){stop('DOCUMENT_HIDDEN');return;}
+      if(performance.now()-active.at>=1000){stop('DRIVE_TIME_LIMIT');return;}
+      if(performance.now()-active.lastAck>=900){stop('DRIVE_ACK_TIMEOUT');return;}
+      send(cmd);
+    },200);
+    active.end=setTimeout(()=>stop('DRIVE_TIME_LIMIT'),1000);render();
   }
   actualButtons().forEach(b=>{
     b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>startPress(b,e));
-    for(const type of ['pointerup','pointercancel','lostpointercapture','pointerleave'])b.addEventListener(type,e=>{if(active?.pointer===e.pointerId)stop();});
+    for(const type of ['pointerup','pointercancel','lostpointercapture','pointerleave'])b.addEventListener(type,e=>{if(active?.pointer===e.pointerId)stop(type);});
   });
-  window.addEventListener('pointerup',e=>{if(active?.pointer===e.pointerId)stop();});
-  window.addEventListener('blur',()=>{if(active||armed||action)emergency();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||armed||action))emergency();});
+  window.addEventListener('pointerup',e=>{if(active?.pointer===e.pointerId)stop('WINDOW_POINTERUP');});
+  window.addEventListener('blur',()=>{if(active||armed||action)emergency('WINDOW_BLUR');});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||armed||action))emergency('VISIBILITY_HIDDEN');});
   el('real-reset').addEventListener('click',()=>{if(ready()&&!action&&!active&&!armed){unlocked=false;send('RESETSTOP',true);}});
   el('real-arm').addEventListener('click',()=>{if(ready()&&unlocked&&!armed&&!active&&!action)send('ARM',true);});
-  el('real-allstop').addEventListener('click',emergency);
+  el('real-allstop').addEventListener('click',()=>emergency('ALLSTOP_BUTTON'));
   el('mq-connect').addEventListener('click',connect);
   el('mq-password').addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
   el('mq-disconnect').addEventListener('click',()=>disconnect());
-  el('mq-stop').addEventListener('click',stop);
+  el('mq-stop').addEventListener('click',()=>stop('STOP_BUTTON'));
   el('mq-clear').addEventListener('click',()=>{logs=[];el('mq-log').textContent='아직 기록 없음';});
   window.addEventListener('pagehide',()=>{if(client||pending)disconnect('페이지 종료');});
   // 기존 시뮬레이션 화면으로 이동하면 실제 MQTT 세션을 종료한다.
