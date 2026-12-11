@@ -95,7 +95,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
     <div class="row"><h2>AMG8833 · 8×8 열화상</h2><span class="mq-state" id="thermal-state">수신 대기</span></div>
     <p class="small" id="thermal-range">최저 — / 최고 —</p>
     <div id="thermal-grid" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:480px" aria-label="8 곱하기 8 열화상 센서 원시 픽셀"></div>
-    <p class="small" id="heat-threshold">평균 / 감지 기준: —</p>
+    <p class="small" id="heat-threshold">평균 / 감지 기준: —</p><p class="small">시험 모드: AMG 열화상 표시 전용 · 사람 확인 질문 및 열화상 자동 정지 비활성화</p>
     <p class="small">파랑 ≤20°C → 빨강 ≥40°C. 노란 테두리: 연속 5×2 고온 영역. 장착 방향 보정 전. 사람 여부는 육안 확인 필요.</p>
     <div id="heat-alert" hidden role="alert" style="border:2px solid #a83232;border-radius:10px;padding:12px;margin:10px 0;background:#fff4e9;color:#612921">
       <strong id="heat-title">쓰러진 사람 의심 · 안전 정지 요청</strong>
@@ -820,11 +820,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   let auxReady=false,auxSubFailed=false,imuLast=null,thermalLast=null;
   let heatHoldKnown=null,heatMetaAt=0,heatPacketMs=0,heatEvent=null,heatReview='',heatAlertSeen=false;
   const eventCells=Array.from({length:64},()=>{const c=document.createElement('div');c.style.cssText='aspect-ratio:1;display:grid;place-items:center;font-size:clamp(9px,2.5vw,13px);border-radius:3px';el('heat-event-grid').append(c);return c;});
-  function thermalGate(){
-    if(!connected||!auxReady||heatHoldKnown===null||performance.now()-heatMetaAt>=AUX_STALE||!thermalLast||!validAuxTime(thermalLast.sample_ms))return '열화상 안전 상태 수신 대기/만료';
-    if(heatHoldKnown||thermalLast.r>=0)return '고온 영역 안전 잠금';
-    return '';
-  }
+  function thermalGate(){ return ''; } // AMG monitor only
   function setHeatReview(value){heatReview=value;renderAux();}
   el('heat-yes').addEventListener('click',()=>setHeatReview('사용자 확인: 쓰러진 사람 · 현장 안전 확인 및 구조 요청 필요'));
   el('heat-no').addEventListener('click',()=>setHeatReview('사용자 확인: 사람 아님 · 현장 확인 후 잠금 해제 필요'));
@@ -870,7 +866,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     el('imu-cal').textContent=iOK?`영점 보정: ${['대기','측정 중','완료','실패'][imuLast.cal]??'미지원'} · ${imuLast.zeroed?'적용 중':'미적용'}${imuLast.zeroed&&Number.isFinite(imuLast.r0)&&Number.isFinite(imuLast.p0)?` (Roll0 ${imuLast.r0.toFixed(2)}°, Pitch0 ${imuLast.p0.toFixed(2)}°)`:''}`:'영점 보정 상태: 수신 대기';
     const values=tOK?thermalLast.q4.map(v=>v/4):null;
     el('heat-threshold').textContent=tOK&&Number.isFinite(thermalLast.mean)?`배열 평균 ${thermalLast.mean.toFixed(2)}°C · 고온 기준 > ${(thermalLast.mean+2).toFixed(2)}°C`:'평균 / 감지 기준: —';
-    el('heat-alert').hidden=!heatAlertSeen;
+    el('heat-alert').hidden=true;
     el('heat-title').textContent=heatHoldKnown===true&&performance.now()-heatMetaAt<AUX_STALE?'쓰러진 사람 의심 · 안전 잠금':'쓰러진 사람 의심 · 이전 경고 (현재 잠금 상태 미확인)';
     el('heat-evidence').textContent=heatEvent&&Number.isFinite(heatEvent.mean)&&Number.isInteger(heatEvent.row)&&Number.isInteger(heatEvent.col)?`감지 당시 5×2 시작: ${heatEvent.row+1}행 ${heatEvent.col+1}열 · 평균 ${heatEvent.mean.toFixed(2)}°C. 실제 정지는 현장 확인 필요.`:'고온 영역 후보 감지. 실제 정지는 현장 확인 필요.';
     el('heat-review').textContent=heatReview||'사용자 확인 대기';
