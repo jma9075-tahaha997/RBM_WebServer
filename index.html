@@ -80,7 +80,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <button class="danger" type="button" id="real-allstop" disabled>ALL STOP · 전체 정지 및 잠금</button><p class="small" id="real-pwm">목표 PWM: 0 / 0 (실측 아님)</p><p class="small" id="real-stop-debug" role="status">최근 정지 원인: 아직 없음</p>
   <div class="details"><div>Topic: <strong>rbm/cmd/drive</strong></div><pre class="mq-json" id="mq-command-preview">송신 대기</pre></div><p id="mq-tx" class="small" role="status">송신 전</p><div class="details"><div>ACK Topic: <strong>rbm/ack</strong></div><div>ESP32 수신: <strong id="mq-esp-state" class="mq-state">대기 전</strong></div><div>ESP32 응답 시간: <strong id="mq-esp-rtt">-</strong></div><div>UNO 수신: <strong id="mq-ack-state" class="mq-state">대기 전</strong></div><div>UNO 응답 시간 (Web 왕복): <strong id="mq-ack-rtt">-</strong></div><div>실제 모터 회전/정지: <strong>미검증</strong></div></div><p class="hint">ACK는 명령 처리 확인입니다. 물리적 비상 정지 장치가 아니며 실제 RPM은 측정하지 않습니다. 기존 길안내 및 구조 화면은 여전히 시뮬레이션입니다.</p></div>
   <div class="panel" id="distance-panel"><div class="row"><h2>실시간 거리 센서</h2><span class="mq-state" id="dist-state">연결 전</span></div>
-    <p class="hint">FDMS 20cm 이하, LDMS/RDMS 15cm 이하: 해당 방향 제한. DDMS 평지 기준 57cm, 65cm 이상 주의, 70cm 이상: 모든 주행 제한. NO_ECHO는 시험용으로 주행 허용 (추락 감지 불가). 다른 측정 오류 및 데이터 만료는 제한 유지. ESP가 최신 센서값을 직접 검사합니다. 안전 잠금 후 잠금 해제 → ARM을 다시 수행하세요. 후방 장애물 감지, 각도 보정 및 자동 회피는 아직 없습니다. 실제 낭떠러지에서는 시험하지 마세요.</p>
+    <p class="hint">FDMS 20cm 이하, LDMS/RDMS 15cm 이하: 해당 방향 제한. DDMS 평지 기준 57cm, 65cm 이상 주의, 110cm 이상: 모든 주행 제한. NO_ECHO는 시험용으로 주행 허용 (추락 감지 불가). 다른 측정 오류 및 데이터 만료는 제한 유지. ESP가 최신 센서값을 직접 검사합니다. 안전 잠금 후 잠금 해제 → ARM을 다시 수행하세요. 후방 장애물 감지, 각도 보정 및 자동 회피는 아직 없습니다. 실제 낭떠러지에서는 시험하지 마세요.</p>
     <div class="dist-grid">
       <div class="dist-item" id="dist-FDMS"><b>FDMS · 전방</b><strong id="dist-FDMS-value">—</strong><small id="dist-FDMS-status">수신 대기</small></div>
       <div class="dist-item" id="dist-LDMS"><b>LDMS · 좌측</b><strong id="dist-LDMS-value">—</strong><small id="dist-LDMS-status">수신 대기</small></div>
@@ -888,7 +888,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   }
 
   function resetDistance(){distanceReady=false;distanceSubFailed=false;distanceLast=null;}
-  const DDMS_BASE_CM=57, DDMS_WARN_CM=65, DDMS_STOP_CM=70;
+  const DDMS_BASE_CM=57, DDMS_WARN_CM=65, DDMS_STOP_CM=110;
   const GUARD_RULES={F:['DDMS','FDMS'],L:['DDMS','FDMS','LDMS'],R:['DDMS','FDMS','RDMS'],SL:['DDMS','FDMS','LDMS','RDMS'],SR:['DDMS','FDMS','LDMS','RDMS'],B:['DDMS']};
   const distanceBlocked=(n,v)=>n==='DDMS'?v>=DDMS_STOP_CM:v<=(n==='FDMS'?20:15);
   const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',SL:'제자리 좌',SR:'제자리 우',B:'후진'};
