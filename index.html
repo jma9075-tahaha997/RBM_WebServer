@@ -69,7 +69,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
 <section id="mqtt-test" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>RBM 실제 수동조종</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
   <div class="panel"><h2>실제 ESP32 연결 테스트</h2><p class="hint">기존 길안내와 긴급 구조는 시뮬레이션입니다. 이 화면에서만 실제 MQTT 메시지를 송수신합니다. 실제 주행 시험 화면입니다. 차체를 고정하고 바퀴를 띄운 상태에서만 사용하세요. 최초에는 모터 전원을 분리하고 ACK와 PWM 신호를 검증하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">비밀번호는 파일이나 브라우저 저장소에 저장하지 않습니다.</p></div>
-  <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">5초 간격의 테스트 데이터가 들어오는지 확인하세요. 15초 이상 새 데이터가 없으면 수신 지연으로 표시합니다.</p></div>
+  <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>위성 수: <strong id="mq-sat">-</strong></div><div>HDOP: <strong id="mq-hdop">-</strong></div><div>고도: <strong id="mq-alt">-</strong></div><div>속도: <strong id="mq-speed">-</strong></div><div>NMEA 바이트: <strong id="mq-gps-chars">-</strong></div><div>체크섬 정상 / 오류: <strong id="mq-gps-checksum">-</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">NEO-6M 실측 GPS · 약 2초 간격 전송(제어 우선). Fix가 없거나 오래된 좌표는 표시하지 않습니다.</p><div id="mq-rbm-map" class="map" style="margin-top:10px"><img id="mq-rbm-photo" alt="RBM 사진 지도" src="RBM_Project_Map.png"><svg id="mq-rbm-overlay" viewBox="0 0 1248 1248" preserveAspectRatio="none"></svg></div><p class="hint" id="mq-rbm-map-note">실측 GPS와 지도 보정 대기</p></div>
   <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">이 화면에서는 이용객 위치를 서버로 송신하지 않습니다.</p></div>
   <div class="panel stack" id="real-control"><h2>실제 RBM 리모컨 — Stage 7-E 거리 안전 제한</h2><p class="hint">웹 잠금 해제 버튼이 ESP ENABLE 및 RESETSTOP을 처리합니다. 이후 주행 허가(ARM)를 누르세요. 방향 버튼을 누르는 동안만 주행합니다. 버튼을 놓으면 STOP을 송신하고, 정지 ACK 이후 ARM을 유지합니다. 통신이 끊기면 잠금 후 웹 잠금 해제부터 다시 진행하세요. 물리적 전원 차단 수단을 준비하세요.</p>
   <div class="twocol"><button type="button" class="secondary" id="real-reset" disabled>잠금 해제</button><button type="button" class="primary" id="real-arm" disabled>주행 허가 (ARM)</button></div>
@@ -809,7 +809,9 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   const el = id => document.getElementById(id);
   const endpoint = 'wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt';
   const library = 'https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js';
-  const staleMs = 15000;
+  const staleMs = 6000;
+  const GPS_FIX_STALE=5000;
+  let mapKey="";
   let client = null, generation = 0, pending = false, connected = false, subscribed = false;
   let last = null, count = 0, logs = [], libPromise = null;
   let ackReady=false;
@@ -970,15 +972,26 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     el('real-arm').disabled=!ready()||!unlocked||armed||!!action||!!active||!!thermalGate();
     actualButtons().forEach(b=>{b.disabled=!ready()||!armed||!!action||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real)||(!active&&!!guardReason(b.dataset.real));b.title=guardReason(b.dataset.real)||(b.dataset.real==='B'?'DDMS 검사 적용 · 후방 장애물 센서 없음':'ESP에서 최신 센서값 재검사');b.classList.toggle('held',active?.cmd===b.dataset.real);});
     el('real-state').textContent=active?`주행 요청 중: ${active.cmd} · 버튼 유지 중`:action?`${action.cmd} ACK 대기`:armed?(performance.now()<nextDriveAt?'정지 후 방향 전환 대기':'주행 허가됨 · 방향 버튼을 누르세요'):unlocked?'정지 요청 상태 · 다시 ARM':'잠금 / 잠금 해제 필요';
-    const age=last?Date.now()-last.at:Infinity;
-    if(!last) badge('mq-gps-state', connected&&subscribed?'GPS 수신 대기':'수신 전');
-    else if(!connected || !subscribed || age>=staleMs) badge('mq-gps-state','최근 데이터 없음 · 마지막 값','warn');
-    else badge('mq-gps-state','GPS 수신 중','ok');
-    el('mq-kind').textContent=last?(last.simulated===true?'가상 GPS (실제 위치 아님)':last.simulated===false?'실측 표기 데이터 (검증 전)':'출처 미확인 GPS'):'-';
-    el('mq-lat').textContent=last?last.lat.toFixed(6):'-';
-    el('mq-lon').textContent=last?last.lon.toFixed(6):'-';
+    const age=last?performance.now()-last.mono:Infinity;
+    const fresh=!!last&&connected&&subscribed&&age<staleMs;
+    const valid=fresh&&last.status==='VALID'&&last.fix&&Math.max(Date.now()-last.sample_ms,last.initialAge+age)<GPS_FIX_STALE;
+    if(!last)badge('mq-gps-state',connected&&subscribed?'GPS 수신 대기':'수신 전');
+    else if(!fresh)badge('mq-gps-state','GPS 수신 지연 / 연결 끊김','warn');
+    else if(valid)badge('mq-gps-state','GPS Fix 정상','ok');
+    else badge('mq-gps-state',({NO_DATA:'GPS UART 데이터 없음',NMEA_WAIT:'NMEA 문장 확인 중',NO_FIX:'위성 위치 Fix 대기',STALE:'GPS 위치 오래됨',VALID:'GPS 위치 오래됨'})[last.status]||'GPS 확인 필요','warn');
+    el('mq-kind').textContent=fresh?'NEO-6M 실측 GPS':'-';
+    el('mq-lat').textContent=valid?last.lat.toFixed(6):'-';
+    el('mq-lon').textContent=valid?last.lon.toFixed(6):'-';
+    const fmt=(v,n=0,unit='')=>typeof v==='number'&&Number.isFinite(v)?v.toFixed(n)+unit:'-';
+    el('mq-sat').textContent=fresh?fmt(last.satellites):'-';
+    el('mq-hdop').textContent=fresh?fmt(last.hdop,2):'-';
+    el('mq-alt').textContent=valid?fmt(last.altitude_m,1,' m'):'-';
+    el('mq-speed').textContent=valid?fmt(last.speed_kmh,1,' km/h'):'-';
+    el('mq-gps-chars').textContent=fresh?fmt(last.chars):'-';
+    el('mq-gps-checksum').textContent=fresh?`${fmt(last.checksum_ok)} / ${fmt(last.checksum_fail)}`:'-';
     el('mq-last').textContent=last?`${stamp(last.at)} (${Math.max(0,Math.floor(age/1000))}초 전)`:'-';
     el('mq-count').textContent=String(count);
+    renderRbmMap(valid?last:null);
     const g=liveGPS.last;
     el('mq-user-location').textContent=g?`이 기기 위치: ${g.lat.toFixed(6)}, ${g.lon.toFixed(6)} · ${stamp(g.timestamp)} (길안내에서 수신한 값)`:'아직 이용객 GPS 수신 전. 길안내 화면의 내 위치 표시 시작을 이용하세요.';
   }
@@ -1002,12 +1015,27 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(old){try{old.end(true);}catch(e){}}
     el('mq-password').value='';badge('mq-broker-state','연결 안 됨');note(message);log(message);render();
   }
+  function renderRbmMap(g){
+    const img=el('mq-rbm-photo'),overlay=el('mq-rbm-overlay'),note=el('mq-rbm-map-note');
+    if(img.getAttribute('src')!==photoURL)img.setAttribute('src',photoURL);
+    overlay.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    const p=g?projectGPS(g):null;
+    const inMap=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;
+    note.textContent=!g?'유효한 RBM GPS Fix 대기':!p?'지도 보정 필요: GPS 등록 Waypoint 최소 2개':!inMap?'RBM 위치가 보정된 사진 지도 범위 밖입니다.':'실측 RBM 위치 · 사진 보정 및 GPS 오차 포함 (자율주행 미연동)';
+    const key=inMap?`${p.x},${p.y}`:'';
+    if(key===mapKey)return;mapKey=key;overlay.replaceChildren();
+    if(inMap){overlay.append(svg('circle',{cx:p.x,cy:p.y,r:12,fill:'#b45309',stroke:'#fff','stroke-width':3}),svg('text',{class:'gps-label',x:p.x,y:p.y-22},'RBM 실측'));}
+  }
   function acceptGPS(payload,packet){
-    if(packet?.retain){log('이전 Retain GPS 무시');return;}
-    let d; try{d=JSON.parse(payload.toString());}catch(e){log('GPS JSON 형식 오류');return;}
-    if(!d || typeof d.lat!=='number'||typeof d.lon!=='number'||!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180){log('GPS 좌표 범위/형식 오류');return;}
-    last={lat:d.lat,lon:d.lon,simulated:d.simulated,at:Date.now()};count++;
-    log(`RX rbm/gps · ${d.simulated===true?'가상':'출처 검증 전'} · ${d.lat}, ${d.lon}`);render();
+    if(packet?.retain||!subscribed){log('이전 Retain / 구독 전 GPS 무시');return;}
+    let d;try{d=JSON.parse(payload.toString());}catch(e){log('GPS JSON 형식 오류');return;}
+    const finite=v=>typeof v==='number'&&Number.isFinite(v);
+    const at=Date.now();
+    if(!d||d.simulated!==false||!['NO_DATA','NMEA_WAIT','NO_FIX','VALID','STALE'].includes(d.status)||
+       !finite(d.packet_ms)||at-d.packet_ms>=staleMs||d.packet_ms-at>1000||typeof d.fix!=='boolean'||d.fix!==(d.status==='VALID')){log('GPS 실측 형식 / 패킷 시각 오류');return;}
+    if(d.fix&&(!finite(d.lat)||!finite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||!finite(d.sample_ms)||!finite(d.age_ms)||d.age_ms<0||d.age_ms>=3000||d.sample_ms>d.packet_ms+1000||at-d.sample_ms>=GPS_FIX_STALE||d.sample_ms-at>1000)){log('GPS 좌표 / Fix 시각 오류');last=null;render();return;}
+    last={...d,at,mono:performance.now(),initialAge:d.fix?Math.max(0,at-d.sample_ms,d.age_ms):0};count++;
+    log(`RX rbm/gps · ${d.status}${d.fix?` · ${d.lat}, ${d.lon}`:''}`);render();
   }
   function send(cmd,track=false){
     if(!ready())return false;
