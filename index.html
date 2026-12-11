@@ -71,23 +71,24 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel"><h2>실제 ESP32 연결 테스트</h2><p class="hint">기존 길안내와 긴급 구조는 시뮬레이션입니다. 이 화면에서만 실제 MQTT 메시지를 송수신합니다. 실제 주행 시험 화면입니다. 차체를 고정하고 바퀴를 띄운 상태에서만 사용하세요. 최초에는 모터 전원을 분리하고 ACK와 PWM 신호를 검증하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">비밀번호는 파일이나 브라우저 저장소에 저장하지 않습니다.</p></div>
   <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">5초 간격의 테스트 데이터가 들어오는지 확인하세요. 15초 이상 새 데이터가 없으면 수신 지연으로 표시합니다.</p></div>
   <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">이 화면에서는 이용객 위치를 서버로 송신하지 않습니다.</p></div>
-  <div class="panel stack" id="real-control"><h2>실제 RBM 리모컨 — Stage 7-E 거리 안전 제한</h2><p class="hint">ESP 시리얼 모니터(COM12)에 ENABLE을 입력한 뒤 아래 잠금 해제 → 주행 허가 순서로 진행하세요. 방향 버튼을 누르는 동안만 주행합니다. 버튼을 놓으면 STOP을 송신하고, 정지 ACK 이후 ARM을 유지합니다. 통신이 끊기면 잠금 후 현장 ENABLE부터 다시 진행하세요. 물리적 전원 차단 수단을 준비하세요.</p>
+  <div class="panel stack" id="real-control"><h2>실제 RBM 리모컨 — Stage 8-A 장애물 회피 시험</h2><p class="hint">ESP 시리얼 모니터(COM12)에 ENABLE을 입력한 뒤 아래 잠금 해제 → 주행 허가 순서로 진행하세요. 방향 버튼을 누르는 동안만 주행합니다. 버튼을 놓으면 STOP을 송신하고, 정지 ACK 이후 ARM을 유지합니다. 통신이 끊기면 잠금 후 현장 ENABLE부터 다시 진행하세요. 물리적 전원 차단 수단을 준비하세요.</p>
   <div class="twocol"><button type="button" class="secondary" id="real-reset" disabled>잠금 해제</button><button type="button" class="primary" id="real-arm" disabled>주행 허가 (ARM)</button></div>
   <div class="manual-state" id="real-state" role="status">잠금 / 연결 대기</div>
-  <p class="hint" id="guard-state" role="status">Stage 7-E 거리 데이터 수신 대기</p>
+  <p class="hint" id="guard-state" role="status">Stage 8-A 거리 데이터 수신 대기</p>
   <p class="small" id="guard-event" role="status">최근 거리 안전 잠금: 없음</p>
   <div class="manual-grid" id="real-grid"><div></div><button type="button" class="primary" data-real="F" disabled><span>↑</span>전진</button><div></div><button type="button" class="primary" data-real="L" disabled><span>←</span>좌회전</button><button type="button" class="danger" id="mq-stop" disabled><span>■</span>STOP</button><button type="button" class="primary" data-real="R" disabled><span>→</span>우회전</button><button type="button" class="primary" data-real="SL" disabled><span>↶</span>제자리 좌</button><button type="button" class="primary" data-real="B" disabled><span>↓</span>후진</button><button type="button" class="primary" data-real="SR" disabled><span>↷</span>제자리 우</button></div>
+  <button class="primary" style="touch-action:none;user-select:none" type="button" data-real="AUTO" disabled>자동 회피 시험 (누르고 유지)</button><p id="auto-state" class="hint" role="status">회피 대기 · 최대 15초 · 복귀 회전 후 정지 (경로 미검증)</p>
   <button class="danger" type="button" id="real-allstop" disabled>ALL STOP · 전체 정지 및 잠금</button><p class="small" id="real-pwm">목표 PWM: 0 / 0 (실측 아님)</p><p class="small" id="real-stop-debug" role="status">최근 정지 원인: 아직 없음</p>
   <div class="details"><div>Topic: <strong>rbm/cmd/drive</strong></div><pre class="mq-json" id="mq-command-preview">송신 대기</pre></div><p id="mq-tx" class="small" role="status">송신 전</p><div class="details"><div>ACK Topic: <strong>rbm/ack</strong></div><div>ESP32 수신: <strong id="mq-esp-state" class="mq-state">대기 전</strong></div><div>ESP32 응답 시간: <strong id="mq-esp-rtt">-</strong></div><div>UNO 수신: <strong id="mq-ack-state" class="mq-state">대기 전</strong></div><div>UNO 응답 시간 (Web 왕복): <strong id="mq-ack-rtt">-</strong></div><div>실제 모터 회전/정지: <strong>미검증</strong></div></div><p class="hint">ACK는 명령 처리 확인입니다. 물리적 비상 정지 장치가 아니며 실제 RPM은 측정하지 않습니다. 기존 길안내 및 구조 화면은 여전히 시뮬레이션입니다.</p></div>
   <div class="panel" id="distance-panel"><div class="row"><h2>실시간 거리 센서</h2><span class="mq-state" id="dist-state">연결 전</span></div>
-    <p class="hint">FDMS 20cm 이하, LDMS/RDMS 15cm 이하: 해당 방향 제한. DDMS 평지 기준 57cm, 65cm 이상 주의, 70cm 이상 또는 측정 불가: 모든 주행 제한. ESP가 최신 센서값을 직접 검사합니다. 안전 잠금 후 ENABLE → 잠금 해제 → ARM을 다시 수행하세요. 후방 장애물 감지, 각도 보정 및 자동 회피는 아직 없습니다. 실제 낭떠러지에서는 시험하지 마세요.</p>
+    <p class="hint">FDMS 20cm 이하, LDMS/RDMS 15cm 이하: 해당 방향 제한. DDMS 평지 기준 57cm, 65cm 이상 주의, 70cm 이상 또는 측정 불가: 모든 주행 제한. ESP가 최신 센서값을 직접 검사합니다. 안전 잠금 후 ENABLE → 잠금 해제 → ARM을 다시 수행하세요. 후방 장애물 감지 및 각도 보정은 아직 없습니다. 자동 회피는 고정 시험용이며 실제 경로 복귀는 미구현입니다. 실제 낭떠러지에서는 시험하지 마세요.</p>
     <div class="dist-grid">
       <div class="dist-item" id="dist-FDMS"><b>FDMS · 전방</b><strong id="dist-FDMS-value">—</strong><small id="dist-FDMS-status">수신 대기</small></div>
       <div class="dist-item" id="dist-LDMS"><b>LDMS · 좌측</b><strong id="dist-LDMS-value">—</strong><small id="dist-LDMS-status">수신 대기</small></div>
       <div class="dist-item" id="dist-RDMS"><b>RDMS · 우측</b><strong id="dist-RDMS-value">—</strong><small id="dist-RDMS-status">수신 대기</small></div>
       <div class="dist-item" id="dist-DDMS"><b>DDMS · 하향</b><strong id="dist-DDMS-value">—</strong><small id="dist-DDMS-status">수신 대기</small></div>
     </div>
-    <p class="small" id="dist-meta">수신 전</p><p class="small" id="dist-rx-debug">7-E.1 · MQTT 수신 0 / 반영 0 / 거부 0</p><p class="small">Topic: rbm/sensor/distance · cm</p>
+    <p class="small" id="dist-meta">수신 전</p><p class="small">Topic: rbm/sensor/distance · cm</p>
   </div>
   <div class="panel"><h2>통신 기록</h2><div id="mq-log" class="mq-log" aria-live="off">아직 기록 없음</div><button class="secondary" id="mq-clear" type="button" style="margin-top:8px">기록 지우기</button></div>
 </section>
@@ -796,15 +797,13 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   const DIST_TOPIC='rbm/sensor/distance', DIST_NAMES=['FDMS','LDMS','RDMS','DDMS'], DIST_STALE=2000;
   const DIST_ERRORS=['NO_ECHO','ECHO_HIGH','OUT_OF_RANGE','WAIT'];
   let distanceReady=false, distanceSubFailed=false, distanceLast=null;
-  let distRx=0,distAccepted=0,distRejected=0,distLastRaw=null,distRejectReason="없음";
-  function resetDistance(){distanceReady=false;distanceSubFailed=false;distanceLast=null;distRx=distAccepted=distRejected=0;distLastRaw=null;distRejectReason="없음";}
-  function rejectDistance(reason){distRejected++;distRejectReason=reason;}
+  function resetDistance(){distanceReady=false;distanceSubFailed=false;distanceLast=null;}
   const DDMS_BASE_CM=57, DDMS_WARN_CM=65, DDMS_STOP_CM=70;
-  const GUARD_RULES={F:['DDMS','FDMS'],L:['DDMS','FDMS','LDMS'],R:['DDMS','FDMS','RDMS'],SL:['DDMS','FDMS','LDMS','RDMS'],SR:['DDMS','FDMS','LDMS','RDMS'],B:['DDMS']};
+  const GUARD_RULES={F:['DDMS','FDMS'],L:['DDMS','FDMS','LDMS'],R:['DDMS','FDMS','RDMS'],SL:['DDMS','FDMS','LDMS','RDMS'],SR:['DDMS','FDMS','LDMS','RDMS'],B:['DDMS'],AUTO:['DDMS','FDMS','LDMS','RDMS']};
   const distanceBlocked=(n,v)=>n==='DDMS'?v>=DDMS_STOP_CM:v<=(n==='FDMS'?20:15);
-  const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',SL:'제자리 좌',SR:'제자리 우',B:'후진'};
+  const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',SL:'제자리 좌',SR:'제자리 우',B:'후진',AUTO:'자동 회피'};
   function guardReason(cmd){
-    if(!connected||!distanceReady||!distanceLast||distanceLast.guard!==2||Math.max(performance.now()-distanceLast.received,Date.now()-distanceLast.sample)>=DIST_STALE)return '7-E 센서 데이터 대기/만료 또는 버전 불일치';
+    if(!connected||!distanceReady||!distanceLast||distanceLast.guard!==3||Math.max(performance.now()-distanceLast.received,Date.now()-distanceLast.sample)>=DIST_STALE)return '8-A 센서 데이터 대기/만료 또는 버전 불일치';
     for(const n of GUARD_RULES[cmd]||[]){
       if(distanceLast.status[n]!=='OK')return n+' 측정 불가';
       if(distanceBlocked(n,distanceLast.values[n]))return n+(n==='DDMS'?' 지면 거리 초과':' 장애물');
@@ -818,7 +817,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   function renderDistance(){
     const age=distanceLast?Math.max(performance.now()-distanceLast.received,Date.now()-distanceLast.sample):Infinity;
     const live=connected&&distanceReady&&age<DIST_STALE;
-    const label=!connected?'연결 전':distanceSubFailed?'구독 실패':!distanceReady?'구독 대기':!distanceLast?'센서 수신 대기':!live?'데이터 만료':distanceLast.guard!==2?'7-E 버전 불일치':'실시간 수신';
+    const label=!connected?'연결 전':distanceSubFailed?'구독 실패':!distanceReady?'구독 대기':!distanceLast?'센서 수신 대기':!live?'데이터 만료':distanceLast.guard!==3?'8-A 버전 불일치':'실시간 수신';
     badge('dist-state',label,live?'ok':distanceSubFailed||distanceLast&&!live?'warn':'idle');
     for(const n of DIST_NAMES){
       const good=live&&distanceLast.status[n]==='OK';
@@ -827,29 +826,25 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
       const status=live?(near?(n==='DDMS'?'지면 거리 초과 · 전체 제한':'장애물 제한'):warn?'지면 거리 주의':distanceLast.status[n]):label;
       el('dist-'+n+'-value').textContent=good?distanceLast.values[n].toFixed(1)+' cm':'—';
       el('dist-'+n+'-status').textContent=status;
-      el('dist-'+n).dataset.tone=good&&!near&&!warn&&distanceLast.guard===2?'ok':live||distanceSubFailed||distanceLast?'warn':'idle';
+      el('dist-'+n).dataset.tone=good&&!near&&!warn&&distanceLast.guard===3?'ok':live||distanceSubFailed||distanceLast?'warn':'idle';
     }
     el('dist-meta').textContent=distanceLast?`scan ${distanceLast.scan} · ${stamp(distanceLast.sample)} 측정 · ${Math.max(0,Math.round(age))}ms 경과`:'측정 데이터 없음';
-    el('dist-rx-debug').textContent=`7-E.1 · MQTT 수신 ${distRx} / 반영 ${distAccepted} / 거부 ${distRejected} · 마지막 패킷 ${distLastRaw===null?'없음':Math.round(performance.now()-distLastRaw)+'ms 전'} · 최근 거부: ${distRejectReason}`;
   }
   function acceptDistance(payload,packet){
-    distRx++;distLastRaw=performance.now();
-    if(packet?.retain)return rejectDistance("RETAINED");
-    if(!distanceReady)return rejectDistance("SUB_NOT_READY");
-    let d;try{d=JSON.parse(payload.toString());}catch(e){return rejectDistance("JSON_ERROR");}
-    if(!d||!Number.isSafeInteger(d.scan)||d.scan<1||!Number.isSafeInteger(d.sample_ms)||!d.status)return rejectDistance("INVALID_HEADER");
+    if(packet?.retain||!distanceReady)return;
+    let d;try{d=JSON.parse(payload.toString());}catch(e){return;}
+    if(!d||!Number.isSafeInteger(d.scan)||d.scan<1||!Number.isSafeInteger(d.sample_ms)||!d.status)return;
     const age=Date.now()-d.sample_ms;
-    if(age>=DIST_STALE)return rejectDistance("STALE "+age+"ms");
-    if(age < -1000)return rejectDistance("CLOCK_FUTURE "+age+"ms");
-    if(distanceLast&&d.sample_ms<=distanceLast.sample)return rejectDistance("OLD_TIMESTAMP");
+    if(age>=DIST_STALE||age < -1000)return;
+    if(distanceLast&&d.sample_ms<=distanceLast.sample)return;
     const values={},status={};
     for(const n of DIST_NAMES){
       const st=d.status[n],v=d[n];
-      if(st==='OK'){if(typeof v!=='number'||!Number.isFinite(v)||v<2||v>400)return rejectDistance(n+' INVALID_VALUE');values[n]=v;}
-      else {if(!DIST_ERRORS.includes(st)||v!==null)return rejectDistance(n+' INVALID_STATUS');values[n]=null;}
+      if(st==='OK'){if(typeof v!=='number'||!Number.isFinite(v)||v<2||v>400)return;values[n]=v;}
+      else {if(!DIST_ERRORS.includes(st)||v!==null)return;values[n]=null;}
       status[n]=st;
     }
-    distAccepted++;distanceLast={values,status,scan:d.scan,sample:d.sample_ms,received:performance.now(),guard:d.obstacle_guard};render();
+    distanceLast={values,status,scan:d.scan,sample:d.sample_ms,received:performance.now(),guard:d.obstacle_guard};render();
   }
   let session='', seq=0, unlocked=false, armed=false, active=null, action=null, lastIdleAck=0, nextDriveAt=0;
   const WEB_ACK_LIMIT=1500, IDLE_ACK_LIMIT=2500, STOP_DWELL=300;
@@ -924,7 +919,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   }
   function send(cmd,track=false){
     if(!ready())return false;
-    const id=hex(), payload={protocol:2,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now()};
+    const id=hex(), payload={protocol:3,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now()};
     const item={cmd,at:performance.now(),seq:payload.seq};sent.set(id,item);
     for(const [k,v] of sent)if(performance.now()-v.at>5000)sent.delete(k);
     if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){fail('ACK 시간 초과 · 실행 미확인');emergency();}},2500)};}
@@ -937,15 +932,17 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     const elapsed=active?Math.round(performance.now()-active.at):0;
     const detail=`STOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
     log(detail);el('real-stop-debug').textContent=detail;
+    if(active?.cmd==='AUTO'&&reason!=='AUTO_END')el('auto-state').textContent='회피 중단 · STOP 확인 대기 / '+reason;
     clearHold();clearAction();if(ready()){if(!send('STOP',true))emergency('STOP_SEND_FAILED');}else{localLock();render();}
   }
   function emergency(reason='SAFETY'){
     const elapsed=active?Math.round(performance.now()-active.at):0;
     const detail=`ALLSTOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
     log(detail);el('real-stop-debug').textContent=detail;
+    if(active?.cmd==='AUTO')el('auto-state').textContent='회피 비상 중단 / '+reason;
     localLock();if(ready()){
       // No recursive publish-error handler for the final safety message.
-      const id=hex(),payload={protocol:2,command:'ALLSTOP',request_id:id,session,seq:++seq,issued_ms:Date.now()};
+      const id=hex(),payload={protocol:3,command:'ALLSTOP',request_id:id,session,seq:++seq,issued_ms:Date.now()};
       sent.set(id,{cmd:'ALLSTOP',at:performance.now(),seq});
       try{client.publish('rbm/cmd/drive',JSON.stringify(payload),{qos:0,retain:false});}catch(e){}
       el('mq-command-preview').textContent=JSON.stringify(payload);el('mq-tx').textContent='ALLSTOP 송신 시도 · 정지 실측 필요';
@@ -955,7 +952,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(!d)return;
     const item=sent.get(d.request_id), own=!!session&&d.session===session;
     if(!item&&!own)return;
-    if(d.source==='ESP32'&&d.status==='fault'){localLock();if(/^(OBSTACLE_|SENSOR_|CLIFF_)/.test(d.reason||''))el('guard-event').textContent='최근 거리 안전 잠금: '+d.reason+' · 현장 ENABLE부터 재시작';log('안전 잠금: '+d.reason);badge('mq-ack-state','안전 잠금 · '+d.reason,'warn');render();return;}
+    if(d.source==='ESP32'&&d.status==='fault'){if(active?.cmd==='AUTO')el('auto-state').textContent='안전 잠금: '+d.reason;localLock();if(/^(OBSTACLE_|SENSOR_|CLIFF_)/.test(d.reason||''))el('guard-event').textContent='최근 거리 안전 잠금: '+d.reason+' · 현장 ENABLE부터 재시작';log('안전 잠금: '+d.reason);badge('mq-ack-state','안전 잠금 · '+d.reason,'warn');render();return;}
     if(d.source==='ESP32'&&d.status==='rejected'){
       log('ESP 거부: '+(item?.cmd||d.command||'-')+' / '+d.reason);
       if(item&&(action?.id===d.request_id||(active&&item.cmd===active.cmd&&item.at>=active.at)||(armed&&item.cmd==='IDLE'&&!active&&!action))){fail('거부: '+d.reason);emergency();}return;
@@ -972,6 +969,12 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(own&&d.reason==='STOP'&&!d.request_id){log('ESP 자체 STOP ACK 수신');clearHold();clearArm();clearAction();}
     if(d.reason==='LOCKED'&&(own||item?.cmd==='ALLSTOP'))localLock();
     if(active&&item?.cmd===active.cmd&&item.at>=active.at&&own&&d.reason==='DRIVE')active.lastAck=performance.now();
+    if(active?.cmd==='AUTO'&&item?.cmd==='AUTO'&&item.at>=active.at&&own&&['DRIVE','STOP','IDLE'].includes(d.reason)&&d.armed===true){
+      active.lastAck=performance.now();
+      const phases={APPROACH:'저속 접근',SELECT:'정지 · 좌우 비교',TURN_OUT:'회피 회전',TRACK_WAIT:'정지 · 추적 준비',TRACK:'측면 추적',RETURN_WAIT:'정지 · 복귀 회전 준비',TURN_BACK:'반대 회전',HALTED:'회피 종료 · 정지'};
+      el('auto-state').textContent=(phases[d.auto_phase]||'상태 확인 중')+(d.auto_result?' / '+d.auto_result:'');
+      if(d.auto_phase==='HALTED'){stop('AUTO_END');return;}
+    }
     render();
   }
   async function connect(){
@@ -1022,7 +1025,8 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(err){return;}
     const cmd=b.dataset.real;
     active={cmd,pointer:e.pointerId,at:performance.now(),lastAck:performance.now(),timer:null};
-    el('real-pwm').textContent='목표 PWM: '+pwm[cmd].join(' / ')+' (실측 아님)';
+    el('real-pwm').textContent=cmd==='AUTO'?'자동 회피 목표 PWM: 최대 77 / 77 (실측 아님)':'목표 PWM: '+pwm[cmd].join(' / ')+' (실측 아님)';
+    if(cmd==='AUTO')el('auto-state').textContent='회피 시작 요청 중';
     log(`PRESS ${cmd} · pointer=${e.pointerType} · buttons=${e.buttons}`);
     if(!send(cmd)){emergency('DRIVE_SEND_FAILED');return;}
     active.timer=setInterval(()=>{
