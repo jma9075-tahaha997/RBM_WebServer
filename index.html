@@ -91,11 +91,22 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   </div>
   <div class="panel" id="aux-panel"><div class="row"><h2>MPU-9250 · 자세 센서</h2><span class="mq-state" id="imu-state">수신 대기</span></div>
     <div class="dist-grid"><div class="dist-item"><b>Roll</b><strong id="imu-roll">—</strong></div><div class="dist-item"><b>Pitch</b><strong id="imu-pitch">—</strong></div><div class="dist-item"><b>Yaw (미보정)</b><strong id="imu-yaw">—</strong></div></div>
-    <p class="small">Roll/Pitch: 가속도 기반 센서 좌표 각도. Yaw: 미보정 추정값, 절대 방위 아님. 차량축 보정 전.</p>
+    <p class="small">Roll/Pitch: 정지 기준 영점 보정 가능. Yaw: 미보정 추정값. 차량축 보정 전.</p><p class="small" id="imu-cal">영점 보정 상태: 수신 대기</p><p class="small">구동 전원 OFF → ESP 시리얼 ALLSTOP → 정지 자세에서 CALMPU 입력. 재부팅 시 영점 초기화.</p>
     <div class="row"><h2>AMG8833 · 8×8 열화상</h2><span class="mq-state" id="thermal-state">수신 대기</span></div>
     <p class="small" id="thermal-range">최저 — / 최고 —</p>
     <div id="thermal-grid" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:480px" aria-label="8 곱하기 8 열화상 센서 원시 픽셀"></div>
-    <p class="small">파랑 ≤20°C → 빨강 ≥40°C (표시용 고정 색 범위). 센서 원시 배열 순서, 장착 방향 보정 전. 사람/조난자 판단 및 자동 모터 제어 없음.</p>
+    <p class="small" id="heat-threshold">평균 / 감지 기준: —</p>
+    <p class="small">파랑 ≤20°C → 빨강 ≥40°C. 노란 테두리: 연속 5×2 고온 영역. 장착 방향 보정 전. 사람 여부는 육안 확인 필요.</p>
+    <div id="heat-alert" hidden role="alert" style="border:2px solid #a83232;border-radius:10px;padding:12px;margin:10px 0;background:#fff4e9;color:#612921">
+      <strong id="heat-title">쓰러진 사람 의심 · 안전 정지 요청</strong>
+      <p id="heat-evidence" class="small">열원 후보 확인 필요. 실제 정지는 현장에서 확인하세요.</p>
+      <p class="small">감지 순간 저장된 열화상 (실시간 화면과 별도)</p>
+      <div id="heat-event-grid" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:480px" aria-label="감지 당시 열화상"></div>
+      <p>현장을 직접 확인해 주세요. 사람이 쓰러져 있습니까?</p>
+      <div class="row"><button type="button" id="heat-yes">쓰러진 사람 확인</button><button type="button" id="heat-no" class="secondary">사람 아님</button><button type="button" id="heat-unsure" class="secondary">판단 보류</button></div>
+      <p id="heat-review" role="status">사용자 확인 대기</p>
+      <p class="small">응답은 이 Web 화면의 확인 기록일 뿐입니다. 모터 재출발 또는 실제 구조 명령을 보내지 않습니다. 열원이 사라진 뒤 현장에서 CLEARHEAT → ENABLE → 잠금 해제 → ARM.</p>
+    </div>
     <p class="small">Topic: rbm/sensor/aux · 수신 만료 3초</p>
   </div>
   <div class="panel"><h2>통신 기록</h2><div id="mq-log" class="mq-log" aria-live="off">아직 기록 없음</div><button class="secondary" id="mq-clear" type="button" style="margin-top:8px">기록 지우기</button></div>
@@ -807,11 +818,22 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   let distanceReady=false, distanceSubFailed=false, distanceLast=null;
   const AUX_TOPIC='rbm/sensor/aux', AUX_STALE=3000;
   let auxReady=false,auxSubFailed=false,imuLast=null,thermalLast=null;
+  let heatHoldKnown=null,heatMetaAt=0,heatPacketMs=0,heatEvent=null,heatReview='',heatAlertSeen=false;
+  const eventCells=Array.from({length:64},()=>{const c=document.createElement('div');c.style.cssText='aspect-ratio:1;display:grid;place-items:center;font-size:clamp(9px,2.5vw,13px);border-radius:3px';el('heat-event-grid').append(c);return c;});
+  function thermalGate(){
+    if(!connected||!auxReady||heatHoldKnown===null||performance.now()-heatMetaAt>=AUX_STALE||!thermalLast||!validAuxTime(thermalLast.sample_ms))return '열화상 안전 상태 수신 대기/만료';
+    if(heatHoldKnown||thermalLast.r>=0)return '고온 영역 안전 잠금';
+    return '';
+  }
+  function setHeatReview(value){heatReview=value;renderAux();}
+  el('heat-yes').addEventListener('click',()=>setHeatReview('사용자 확인: 쓰러진 사람 · 현장 안전 확인 및 구조 요청 필요'));
+  el('heat-no').addEventListener('click',()=>setHeatReview('사용자 확인: 사람 아님 · 현장 확인 후 잠금 해제 필요'));
+  el('heat-unsure').addEventListener('click',()=>setHeatReview('사용자 확인: 판단 보류 · 정지 유지'));
   const thermalCells=Array.from({length:64},(_,i)=>{
     const c=document.createElement('div');c.textContent='—';c.style.cssText='aspect-ratio:1;display:grid;place-items:center;font-size:clamp(9px,2.5vw,13px);background:#dce3df;color:#35443b;border-radius:3px';
     c.setAttribute('aria-label','픽셀 '+(i+1)+' 수신 전');el('thermal-grid').append(c);return c;
   });
-  function resetAux(){auxReady=false;auxSubFailed=false;imuLast=null;thermalLast=null;}
+  function resetAux(){auxReady=false;auxSubFailed=false;imuLast=null;thermalLast=null;heatHoldKnown=null;heatMetaAt=0;heatPacketMs=0;}
   function validAuxTime(t){return Number.isSafeInteger(t)&&Date.now()-t>=-1000&&Date.now()-t<AUX_STALE;}
   function acceptAux(payload,packet){
     if(packet?.retain||!auxReady)return;
@@ -822,6 +844,21 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     else if(i.status==='OK'&&validAuxTime(i.sample_ms)&&[i.roll,i.pitch,i.yaw].every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=360)&&(!imuLast||i.sample_ms>imuLast.sample_ms))imuLast={...i,received:performance.now()};
     if(t.status==='UNKNOWN')thermalLast=null;
     else if(t.status==='OK'&&validAuxTime(t.sample_ms)&&Array.isArray(t.q4)&&t.q4.length===64&&t.q4.every(v=>Number.isInteger(v)&&v>=-80&&v<=400)&&(!thermalLast||t.sample_ms>thermalLast.sample_ms))thermalLast={...t,received:performance.now()};
+    if(typeof d.heat_hold==='boolean'&&validAuxTime(d.packet_ms)&&d.packet_ms>heatPacketMs){
+      const was=heatHoldKnown;heatHoldKnown=d.heat_hold;heatMetaAt=performance.now();heatPacketMs=d.packet_ms;
+      if(d.heat_hold){
+        const key=Number.isSafeInteger(t.event_ms)&&t.event_ms>0?t.event_ms:null;
+        if(!heatAlertSeen||(key!==null&&heatEvent?.key!==key)){heatReview='';heatAlertSeen=true;}
+        if(key!==null){
+          let frame=null;
+          if(typeof t.event_hex==='string'&&/^[0-9a-f]{192}$/i.test(t.event_hex)){
+            frame=Array.from({length:64},(_,n)=>{const v=parseInt(t.event_hex.slice(n*3,n*3+3),16);return (v>=2048?v-4096:v)/4;});
+          }
+          heatEvent={key,row:t.er,col:t.ec,mean:t.event_mean,frame:frame||(heatEvent?.key===key?heatEvent.frame:null)};
+        }
+        if(was!==true&&(active||armed||unlocked||action))localLock();
+      }else{heatAlertSeen=false;heatReview="";}
+    }
     renderAux();
   }
   function renderAux(){
@@ -830,11 +867,26 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     const iOK=live(imuLast),tOK=live(thermalLast);
     badge('imu-state',status(imuLast),iOK?'ok':'warn');badge('thermal-state',status(thermalLast),tOK?'ok':'warn');
     for(const k of ['roll','pitch','yaw'])el('imu-'+k).textContent=iOK?imuLast[k].toFixed(1)+'°':'—';
+    el('imu-cal').textContent=iOK?`영점 보정: ${['대기','측정 중','완료','실패'][imuLast.cal]??'미지원'} · ${imuLast.zeroed?'적용 중':'미적용'}${imuLast.zeroed&&Number.isFinite(imuLast.r0)&&Number.isFinite(imuLast.p0)?` (Roll0 ${imuLast.r0.toFixed(2)}°, Pitch0 ${imuLast.p0.toFixed(2)}°)`:''}`:'영점 보정 상태: 수신 대기';
     const values=tOK?thermalLast.q4.map(v=>v/4):null;
+    el('heat-threshold').textContent=tOK&&Number.isFinite(thermalLast.mean)?`배열 평균 ${thermalLast.mean.toFixed(2)}°C · 고온 기준 > ${(thermalLast.mean+2).toFixed(2)}°C`:'평균 / 감지 기준: —';
+    el('heat-alert').hidden=!heatAlertSeen;
+    el('heat-title').textContent=heatHoldKnown===true&&performance.now()-heatMetaAt<AUX_STALE?'쓰러진 사람 의심 · 안전 잠금':'쓰러진 사람 의심 · 이전 경고 (현재 잠금 상태 미확인)';
+    el('heat-evidence').textContent=heatEvent&&Number.isFinite(heatEvent.mean)&&Number.isInteger(heatEvent.row)&&Number.isInteger(heatEvent.col)?`감지 당시 5×2 시작: ${heatEvent.row+1}행 ${heatEvent.col+1}열 · 평균 ${heatEvent.mean.toFixed(2)}°C. 실제 정지는 현장 확인 필요.`:'고온 영역 후보 감지. 실제 정지는 현장 확인 필요.';
+    el('heat-review').textContent=heatReview||'사용자 확인 대기';
+    eventCells.forEach((c,n)=>{
+      const v=heatEvent?.frame?.[n],valid=Number.isFinite(v),r=Math.floor(n/8),col=n%8;
+      c.textContent=valid?v.toFixed(1):'—';c.style.background=valid?`hsl(${240*(1-Math.max(0,Math.min(1,(v-20)/20)))},85%,38%)`:'#dce3df';c.style.color=valid?'white':'#35443b';
+      const hit=valid&&r>=heatEvent.row&&r<heatEvent.row+2&&col>=heatEvent.col&&col<heatEvent.col+5;
+      c.style.boxShadow=hit?'inset 0 0 0 3px #ffe34b':'none';
+    });
     el('thermal-range').textContent=values?`최저 ${Math.min(...values).toFixed(2)}°C / 최고 ${Math.max(...values).toFixed(2)}°C`:'최저 — / 최고 —';
     thermalCells.forEach((c,n)=>{
       const v=values?values[n]:null;c.textContent=v===null?'—':v.toFixed(1);
       c.style.background=v===null?'#dce3df':`hsl(${240*(1-Math.max(0,Math.min(1,(v-20)/20)))},85%,38%)`;
+      const rr=Math.floor(n/8),cc=n%8,r0=thermalLast?.r,c0=thermalLast?.c;
+      const hot=tOK&&Number.isInteger(r0)&&Number.isInteger(c0)&&r0>=0&&r0<=6&&c0>=0&&c0<=3&&rr>=r0&&rr<r0+2&&cc>=c0&&cc<c0+5;
+      c.style.boxShadow=hot?'inset 0 0 0 3px #ffe34b':'none';
       c.style.color=v===null?'#35443b':'white';c.setAttribute('aria-label',`픽셀 ${n+1}: ${v===null?'측정 불가':v+'도'}`);
     });
   }
@@ -845,6 +897,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   const distanceBlocked=(n,v)=>n==='DDMS'?v>=DDMS_STOP_CM:v<=(n==='FDMS'?20:15);
   const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',SL:'제자리 좌',SR:'제자리 우',B:'후진'};
   function guardReason(cmd){
+    const heat=thermalGate();if(heat)return heat;
     if(!connected||!distanceReady||!distanceLast||distanceLast.guard!==2||Math.max(performance.now()-distanceLast.received,Date.now()-distanceLast.sample)>=DIST_STALE)return '7-E 센서 데이터 대기/만료 또는 버전 불일치';
     for(const n of GUARD_RULES[cmd]||[]){
       if(distanceLast.status[n]!=='OK')return n+' 측정 불가';
@@ -916,8 +969,8 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     el('mq-disconnect').disabled = !pending && !client;
     el('mq-password').disabled = pending || !!client;
     el('mq-stop').disabled=!ready();el('real-allstop').disabled=!ready();
-    el('real-reset').disabled=!ready()||!!action||!!active||armed||unlocked;
-    el('real-arm').disabled=!ready()||!unlocked||armed||!!action||!!active;
+    el('real-reset').disabled=!ready()||!!action||!!active||armed||unlocked||!!thermalGate();
+    el('real-arm').disabled=!ready()||!unlocked||armed||!!action||!!active||!!thermalGate();
     actualButtons().forEach(b=>{b.disabled=!ready()||!armed||!!action||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real)||(!active&&!!guardReason(b.dataset.real));b.title=guardReason(b.dataset.real)||(b.dataset.real==='B'?'DDMS 검사 적용 · 후방 장애물 센서 없음':'ESP에서 최신 센서값 재검사');b.classList.toggle('held',active?.cmd===b.dataset.real);});
     el('real-state').textContent=active?`주행 요청 중: ${active.cmd} · 버튼 유지 중`:action?`${action.cmd} ACK 대기`:armed?(performance.now()<nextDriveAt?'정지 후 방향 전환 대기':'주행 허가됨 · 방향 버튼을 누르세요'):unlocked?'정지 요청 상태 · 다시 ARM':'잠금 / 잠금 해제 필요';
     const age=last?Date.now()-last.at:Infinity;
@@ -992,7 +1045,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     if(!d)return;
     const item=sent.get(d.request_id), own=!!session&&d.session===session;
     if(!item&&!own)return;
-    if(d.source==='ESP32'&&d.status==='fault'){localLock();if(/^(OBSTACLE_|SENSOR_|CLIFF_)/.test(d.reason||''))el('guard-event').textContent='최근 거리 안전 잠금: '+d.reason+' · 현장 ENABLE부터 재시작';log('안전 잠금: '+d.reason);badge('mq-ack-state','안전 잠금 · '+d.reason,'warn');render();return;}
+    if(d.source==='ESP32'&&d.status==='fault'){localLock();if(d.reason==='THERMAL_PERSON_CANDIDATE'){heatHoldKnown=true;heatMetaAt=performance.now();if(!heatAlertSeen){heatReview='';heatAlertSeen=true;}}if(/^(OBSTACLE_|SENSOR_|CLIFF_)/.test(d.reason||''))el('guard-event').textContent='최근 거리 안전 잠금: '+d.reason+' · 현장 ENABLE부터 재시작';log('안전 잠금: '+d.reason);badge('mq-ack-state','안전 잠금 · '+d.reason,'warn');render();return;}
     if(d.source==='ESP32'&&d.status==='rejected'){
       log('ESP 거부: '+(item?.cmd||d.command||'-')+' / '+d.reason);
       if(item&&(action?.id===d.request_id||(active&&item.cmd===active.cmd&&item.at>=active.at)||(armed&&item.cmd==='IDLE'&&!active&&!action))){fail('거부: '+d.reason);emergency();}return;
