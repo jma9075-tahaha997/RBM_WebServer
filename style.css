@@ -1,0 +1,66 @@
+*{box-sizing:border-box}body{margin:0;background:#dce8dc;color:#254f36;font-family:Arial,'Malgun Gothic',sans-serif}
+.app{max-width:700px;min-height:100dvh;margin:auto;background:#f0f5ee}.screen{display:none;min-height:100dvh;padding:18px;flex-direction:column;gap:12px}.screen.active{display:flex}
+button,input,select{font:inherit}button{border:0;border-radius:10px;padding:12px;font-weight:bold;cursor:pointer;min-height:46px}button:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;background:white}.primary{background:#287a4b;color:white}.secondary{background:#dce8dc;color:#254f36}.danger{background:#bd3535;color:white}
+.panel,.status,.details{background:white;padding:15px;border-radius:14px}.panel h2{font-size:18px;margin:0 0 9px}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.grow{flex:1}.top{display:flex;align-items:center;gap:8px}.top h1{font-size:21px;margin:0;flex:1;text-align:center}.top button{font-size:13px;min-height:43px}.bottom{margin-top:auto;display:flex;flex-direction:column;gap:9px}
+.hint{font-size:12px;line-height:1.6;color:#7c7054}.small{font-size:13px;color:#62776b}.stack{display:flex;flex-direction:column;gap:8px}label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#home{align-items:center}.main-title{margin:auto 0;font-size:clamp(34px,9vw,48px);text-align:center;line-height:1.5;user-select:none}.home-actions{width:100%;display:flex;flex-direction:column;gap:25px;margin-top:auto;padding-bottom:30px}.guide-button{height:85px;font-size:28px}.emergency-row{display:flex;justify-content:flex-end}.emergency-row button{width:125px;height:65px}
+.map{position:relative;width:100%;aspect-ratio:1;background:#e3e9e0;overflow:hidden;border-radius:12px;touch-action:manipulation}.map img,.map svg{position:absolute;inset:0;width:100%;height:100%}.map img{pointer-events:none;object-fit:fill}.map svg{overflow:visible}.map.editing{cursor:crosshair}
+.network-edge{stroke:#c8e7e5;stroke-width:5;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 1px 2px #111)}.network-arrow{fill:#d8f2ed}.edge-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}.edge-entry{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #e3ebe3;padding:6px 0}.edge-entry button{min-height:34px;padding:6px 12px}.edge-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:220px;overflow:auto;padding:8px;background:#f1f6f0;border-radius:8px}.edge-targets label{margin:0;display:flex;gap:6px;align-items:center;font-size:13px;font-weight:normal}.edge-targets input{width:auto;accent-color:#287a4b}.route{fill:none;stroke:#ffee45;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke;filter:drop-shadow(0 1px 2px #222)}.traveled{fill:none;stroke:#fb8932;stroke-width:7;stroke-linecap:round}.point{cursor:pointer}.point circle{fill:#287a4b;stroke:white;stroke-width:3}.point.selected circle{fill:#e69a2d}.point text{fill:white;font-size:16px;font-weight:bold;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.robot{fill:#ec4a26;stroke:white;stroke-width:4}.target{fill:#bd3535;stroke:white;stroke-width:4}.map-text{fill:white;stroke:#202820;stroke-width:4;paint-order:stroke;font-size:20px;font-weight:bold;text-anchor:middle}
+.choice{display:block;width:100%;text-align:left;background:#edf3ed;border:1px solid #d0dfd2;margin:5px 0}.choice.selected{border:2px solid #287a4b;background:#e1efe3}.wp-row{border-bottom:1px solid #e0ebe0;padding:10px 0}.wp-row .row{flex-wrap:wrap}.wp-row button{padding:8px;min-height:37px}.progress{height:13px;background:#dce8dc;border-radius:20px;overflow:hidden}.progress>div{width:0;height:100%;background:#287a4b}.details{font-size:14px;line-height:2}.status{text-align:center}.status strong{font-size:21px;color:#287a4b}.step{padding:12px;border-radius:9px;background:#f1f3f1;color:#718477;margin:5px 0}.step.current{background:#fff0d8;color:#8d5814}.step.done{background:#e1efe3;color:#287a4b}
+.bed-visual{height:130px;background:#e8efe9;display:flex;align-items:center;justify-content:center;perspective:420px;border-radius:12px}.bed-platform{width:170px;height:85px;border:4px solid #287a4b;border-radius:12px;background:#b4d4bf;display:flex;align-items:center;justify-content:center;transition:transform .2s}.bed-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.popup{position:fixed;inset:0;z-index:99;background:#14231999;display:none;align-items:center;justify-content:center;padding:20px}.popup.show{display:flex}.popup-box{max-width:380px;width:100%;padding:24px;background:white;border-radius:18px;text-align:center}.popup-box p{white-space:pre-line;line-height:1.6}.popup-buttons{display:flex;gap:8px}.popup-buttons button{flex:1}
+
+/* GPS 현재 위치: 기존 경로 마커와 구분되는 파란색 원 */
+.gps-accuracy{fill:#2563eb;fill-opacity:.13;stroke:#2563eb;stroke-opacity:.55;stroke-width:2;stroke-dasharray:6 5;pointer-events:none}
+.gps-halo{fill:#fff;stroke:#fff;stroke-width:5;pointer-events:none}
+.gps-dot{fill:#2563eb;stroke:white;stroke-width:3;pointer-events:none}
+.gps-label{font-size:20px;font-weight:bold;fill:#fff;stroke:#15395c;stroke-width:4;paint-order:stroke;text-anchor:middle;pointer-events:none}
+.gps-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gps-controls button{flex:1;min-width:120px}
+.gps-state{font-size:13px;line-height:1.7;white-space:pre-line;word-break:keep-all}
+
+/* RBM manual driving simulation */
+.manual-panel{border:1px solid #c6d9c8}.manual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.manual-grid button{min-height:68px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:13px;padding:6px}.manual-grid button span{display:block;font-size:23px;line-height:1.15}.manual-grid button.held{background:#17472c;outline:3px solid #84b99a}.manual-speed{width:100%;accent-color:#287a4b;padding:0}.manual-mode-on{background:#287a4b;color:white}.manual-mode-off{background:#dce8dc;color:#254f36}.manual-panel .manual-state{font-weight:bold;line-height:1.5}.manual-panel .manual-note{min-height:36px}.manual-panel .manual-wheel{font-variant-numeric:tabular-nums}
+
+/* 지도 우선 배치 · 접이식 목적지 선택 */
+.destination-picker{padding:0;overflow:hidden}
+.destination-picker summary{display:flex;align-items:center;gap:10px;padding:15px;min-height:56px;cursor:pointer;list-style:none;user-select:none}
+.destination-picker summary::-webkit-details-marker{display:none}
+.destination-picker summary:focus-visible{outline:2px solid #287a4b;outline-offset:-3px;border-radius:14px}
+.destination-heading{font-size:18px;font-weight:bold;flex-shrink:0}
+#destination-summary{flex:1;min-width:0;text-align:right;color:#62776b;font-size:13px;overflow-wrap:anywhere}
+.destination-chevron{display:block;width:20px;height:20px;flex:0 0 20px;color:#287a4b}
+.destination-chevron .chevron-up{display:none}
+.destination-picker[open] .destination-chevron .chevron-down{display:none}
+.destination-picker[open] .destination-chevron .chevron-up{display:inline}
+#destination-list{max-height:300px;overflow-y:auto;overscroll-behavior:contain;padding:0 15px 12px}
+#guide-map .point .point-hit{fill:transparent;stroke:none;pointer-events:all}
+#guide-map .robot,#guide-map .map-text{pointer-events:none}
+#guide-map .point:focus-visible{outline:none}
+#guide-map .point:focus-visible circle:not(.point-hit){stroke:#ffdf43;stroke-width:5}
+
+/* 긴급 구조: 현재 단계 전용 화면과 고정 하단 조작부 */
+#rescue [hidden]{display:none!important}
+#rescue.active{padding-bottom:calc(125px + env(safe-area-inset-bottom,0px))}
+.rescue-stage-header{padding:12px 15px}.rescue-stage-header p{margin:8px 0 0}.rescue-stage-header strong{display:block;margin:4px 0 10px}
+.rescue-stage-progress{height:6px;border-radius:6px;background:#dce8dc;overflow:hidden}.rescue-stage-progress>div{height:100%;background:#287a4b;width:0}
+.rescue-actions{position:fixed;z-index:20;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:700px;background:#f0f5ee;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #c6d9c8;box-shadow:0 -3px 12px #254f3614}
+.rescue-actions p{margin:0 0 7px;line-height:1.4;min-height:18px}.rescue-actions button{min-height:48px}.rescue-actions .danger{flex:0 0 auto}.rescue-actions .primary{min-width:0;overflow-wrap:anywhere}
+#rescue .map{max-width:100%;margin:auto}#rescue #approach-pause,#rescue #descent-pause{margin-top:8px;width:100%}
+
+.mq-state{display:inline-block;margin-left:auto;font-size:13px;font-weight:bold;padding:5px 8px;border-radius:6px;background:#edf1ed;color:#53645a}.mq-state[data-tone="ok"]{background:#e1f0e3;color:#287a4b}.mq-state[data-tone="warn"]{background:#fff1d7;color:#875d13}.mq-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#f0f5ee;border-radius:8px;padding:10px;font-size:12px;line-height:1.65}.mq-details{padding:8px 0;line-height:1.9}.mq-json{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.sim-label{font-size:12px;color:#62776b;text-align:center;margin:0}.home-actions{gap:12px}
+.dist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.dist-item{border:1px solid #c6d9c8;border-radius:9px;padding:12px;background:#f5f8f4;min-width:0}.dist-item strong{display:block;font-size:22px;margin:7px 0;color:#254f36;font-variant-numeric:tabular-nums}.dist-item[data-tone="warn"] strong{color:#875d13}.dist-item small{display:block;overflow-wrap:anywhere}.dist-item[data-tone="idle"] strong{color:#64746a}
+
+/* Extracted from former HTML inline style attributes */
+.text-wrap-anywhere{overflow-wrap:anywhere}
+.mt-10{margin-top:10px}
+.thermal-grid-layout{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:480px}
+.heat-alert-box{border:2px solid #a83232;border-radius:10px;padding:12px;margin:10px 0;background:#fff4e9;color:#612921}
+.mt-8{margin-top:8px}
+.mt-12{margin-top:12px}
+.inline-flex-label{display:flex;align-items:center;gap:8px}
+.width-auto{width:auto}
+.no-margin{margin:0}
+.emergency-heading{color:#bd3535}
+.full-width{width:100%}
