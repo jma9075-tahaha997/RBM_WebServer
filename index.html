@@ -72,7 +72,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>위성 수: <strong id="mq-sat">-</strong></div><div>HDOP: <strong id="mq-hdop">-</strong></div><div>고도: <strong id="mq-alt">-</strong></div><div>속도: <strong id="mq-speed">-</strong></div><div>NMEA 바이트: <strong id="mq-gps-chars">-</strong></div><div>체크섬 정상 / 오류: <strong id="mq-gps-checksum">-</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">NEO-6M 실측 GPS · 약 2초 간격 전송(제어 우선). Fix가 없거나 오래된 좌표는 표시하지 않습니다.</p><div id="mq-rbm-map" class="map" style="margin-top:10px"><img id="mq-rbm-photo" alt="RBM 사진 지도" src="./RBM_Project_Map.png"><svg id="mq-rbm-overlay" viewBox="0 0 1248 1248" preserveAspectRatio="none"></svg></div><p class="hint" id="mq-rbm-map-note">실측 GPS와 지도 보정 대기</p></div>
   <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">이 화면에서는 이용객 위치를 서버로 송신하지 않습니다.</p></div>
   <div class="panel stack" id="real-control">
-    <div class="row"><h2>실제 RBM 운전 제어</h2><span class="mq-state" data-tone="ok" id="rbm-ui-build">UI V5.7 · 수평 보정 피드백 진단</span></div>
+    <div class="row"><h2>실제 RBM 운전 제어</h2><span class="mq-state" data-tone="ok" id="rbm-ui-build">UI V5.8 · Roll/Pitch 홀드 + 수평 재시도</span></div>
     <p class="hint">수동운전과 자동운전은 별도 모드로 분리되어 있습니다. 두 모드는 동시에 작동하지 않으며, 모드 전환 시 기존 구동 명령이 정지되어 있어야 합니다. 물리적 전원 차단 수단을 준비하고, 최초 시험은 차체를 고정하고 바퀴를 띄운 상태에서 진행하세요.</p>
     <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-mode-safe" type="checkbox" style="width:auto"> 차체 고정, 바퀴·베드 주변 안전 및 비상 전원 차단 수단 확인 (모드 선택 즉시 수평 보정)</label>
     <div class="twocol" id="real-mode-select"><button type="button" class="primary" id="real-manual-mode" disabled>수동운전 모드</button><button type="button" class="secondary" id="real-auto-mode" disabled>자동운전 모드</button></div>
@@ -92,7 +92,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
         <div class="twocol"><button type="button" class="secondary" data-bed-jog="R:-1" disabled>Roll − (RCLA)</button><button type="button" class="primary" data-bed-jog="R:1" disabled>Roll + (RCLA)</button></div>
         <div class="twocol"><button type="button" class="secondary" data-bed-jog="P:-1" disabled>Pitch − (PCLA)</button><button type="button" class="primary" data-bed-jog="P:1" disabled>Pitch + (PCLA)</button></div>
         <p class="small" id="real-jog-state" role="status">모드 선택 후 무부하·정지·ARM 해제 상태에서 직접 조정할 수 있습니다.</p>
-        <p class="hint">한 번 클릭하면 해당 축만 약 150ms 작동합니다 (명목 6mm, 실측 아님). 이후 IMU 변화와 방향을 확인합니다. 연속 자동 반복 없음. 직접 조정 후 0° 자동 보정을 다시 실행해야 주행할 수 있습니다. 작동 중 정지 버튼은 ALL STOP을 전송합니다.</p>
+        <p class="hint">누르는 동안 해당 축만 작동하고 손을 떼면 정지합니다 (한 번 최대 3초, 필요 시 다시 누르기). 통신 끊김·각도 한계·움직임 없음 시 정지합니다. 직접 조정 후 0° 자동 보정을 다시 실행해야 주행할 수 있습니다.</p>
       </div>
       <button type="button" class="secondary" id="real-bed-level-init" disabled>수평 0° 자동 보정 다시 실행 (RCLA / PCLA)</button>
       <button type="button" class="primary" id="real-bed-level" disabled>탑재 상태 수평 자동 추종 시작</button>
@@ -1108,7 +1108,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const WEB_ACK_LIMIT=1500, IDLE_ACK_LIMIT=2500, STOP_DWELL=300;
   const sent=new Map();
   let modeNotice='', levelInitRequest='', confirmedLevelId='';
-  let jogRequest='',jogAck=false,jogAt=0,jogNotice='';
+  let jogRequest='',jogAck=false,jogAt=0,jogNotice='',jogHold=null,jogLastAck=0,levelAckAt=0;
   let navPlan=null, navRun='', navAckAt=0, navCurrentIndex=0;
   const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const pwm={F:[255,255],B:[-160,-160],L:[120,255],R:[255,120],PL:[-120,120],PR:[120,-120],BL:[-120,-255],BR:[-255,-120]};
@@ -1120,7 +1120,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   function clearHold(){if(active){clearInterval(active.timer);active=null;}el('real-pwm').textContent='목표 PWM: 0 / 0 (정지 요청/미측정)';}
   function clearArm(){armed=false;lastIdleAck=0;}
   function clearAction(){if(action)clearTimeout(action.timer);action=null;}
-  function localLock(){jogRequest='';jogAck=false;jogAt=0;if(supervisedCmd==='AUTO'){el('real-nav-progress').textContent='주행 종료 / 잠금 · 다시 모드 선택 필요';}el('real-route-safe').checked=false;navRun='';levelInitRequest='';confirmedLevelId='';el('real-mode-safe').checked=false;if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';clearHold();clearArm();clearAction();unlocked=false;controlMode='none';nextDriveAt=0;}
+  function localLock(){clearJogHold();jogRequest='';jogAck=false;jogAt=0;if(supervisedCmd==='AUTO'){el('real-nav-progress').textContent='주행 종료 / 잠금 · 다시 모드 선택 필요';}el('real-route-safe').checked=false;navRun='';levelInitRequest='';confirmedLevelId='';el('real-mode-safe').checked=false;if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';clearHold();clearArm();clearAction();unlocked=false;controlMode='none';nextDriveAt=0;}
   function fail(label){log('오류: '+label);if(controlMode==='manual'){clearHold();clearArm();clearAction();unlocked=false;}else localLock();badge('mq-ack-state',label,'warn');el('real-state').textContent=label;render();}
 
   const stamp = t => new Date(t).toLocaleTimeString('ko-KR', {hour12:false});
@@ -1153,14 +1153,14 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const postureActive=supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT';
     el('real-bed-mode-help').textContent=!ready()?'MQTT 및 ACK 구독 연결 후 모드를 선택하세요.':!modeSelected()?'안전 확인란을 체크하고 위의 수동운전 또는 자동운전 모드를 선택하세요.':postureActive?'자동 수평 보정 진행 중 · ALL STOP으로 전체 정지 가능':bedLevelReady()?'수평 준비 완료 · 선택한 운전모드의 조작부를 사용하세요.':'수평 준비 미완료 · 자동 보정 상태 확인 또는 다시 실행';
     const actuatorBusy=!!bedLast&&bedTelemetryFresh()&&bedLast.moving;
-    const bedIdle=!active&&!action&&!supervisedCmd&&!actuatorBusy;
+    const bedIdle=!active&&!action&&!supervisedCmd; // firmware checks actual actuator busy
     const imuFresh=!!imuLast&&validAuxTime(imuLast.sample_ms)&&performance.now()-imuLast.received<800;
-    el('real-bed-level-init').disabled=!ready()||!modeSelected()||!bedIdle||!imuFresh||armed;
+    el('real-bed-level-init').disabled=!ready()||!modeSelected()||!bedIdle||armed;
     el('real-bed-level').disabled=!ready()||!modeSelected()||!bedIdle||!bedLevelReady()||!imuFresh||!el('real-bed-load').checked;
-    el('real-bed-level-stop').disabled=!ready()||(!postureActive&&supervisedCmd!=='BED_JOG')||(!!action&&supervisedCmd!=='BED_JOG');
-    el('real-bed-level-stop').textContent=supervisedCmd==='BED_JOG'?'직접 조정 정지 (ALL STOP)':'수평 제어 정지';
-    document.querySelectorAll('[data-bed-jog]').forEach(b=>{b.disabled=!canJog();});
-    el('real-jog-state').textContent=supervisedCmd==='BED_JOG'?'직접 조정 중 · UNO ACK 및 IMU 변화 확인':(jogBlockReason()||jogNotice||'정지 상태에서 직접 조정 가능 · 이후 수평 보정 필요');
+    el('real-bed-level-stop').disabled=!ready()||!modeSelected()||!!active||supervisedCmd==='AUTO';
+    el('real-bed-level-stop').textContent=supervisedCmd==='BED_JOG'?'직접 조정 정지':'수평 제어 정지';
+    document.querySelectorAll('[data-bed-jog]').forEach(b=>{b.disabled=jogHold?jogHold.button!==b:!canJog();b.classList.toggle('held',jogHold?.button===b);b.style.touchAction='none';b.style.userSelect='none';});
+    el('real-jog-state').textContent=supervisedCmd==='BED_JOG'?'직접 조정 홀드 중 · '+(jogAck?'UNO 구동 명령 확인':'UNO ACK 대기'):(jogNotice||jogBlockReason()||'정지 상태에서 누르는 동안 조정 · 이후 수평 보정 필요');
     const navBusy=!!supervisedCmd||!!active||!!action;
     const gpsOK=navGpsOK();
     el('real-nav-gps').textContent=!gpsOK?'RBM GPS Fix / 위성 4개 / HDOP ≤ 3 / 최신 위치 필요':`RBM GPS 정상 · 위성 ${last.satellites} · HDOP ${last.hdop.toFixed(1)}${navPlan?' · 출발점 '+gpsMeters(last,navPlan.path[0]).toFixed(1)+'m':''}`;
@@ -1208,7 +1208,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   }
   function resetAckConnection(){modeNotice='';resetDistance();resetAux();ackReady=false;localLock();sent.clear();session='';seq=0;}
   function disconnect(message='사용자 연결 해제'){
-    if(ready()){if(controlMode==='manual'){send('STOP');clearHold();}else emergency();}
+    if(ready()){if(supervisedCmd==='BED_JOG')endJog('DISCONNECT');if(controlMode==='manual'){send('STOP');clearHold();}else emergency();}
     generation++; const old=client; client=null;pending=false;connected=false;subscribed=false;resetAckConnection();
     if(old){try{old.end(true);}catch(e){}}
     el('mq-password').value='';badge('mq-broker-state','연결 안 됨');note(message);log(message);render();
@@ -1239,8 +1239,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(!ready())return false;
     const id=hex(), payload={protocol:2,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now(),...extra};
     if(cmd==='LEVEL_INIT'){levelInitRequest=id;confirmedLevelId='';}
-    if(cmd==='BED_JOG'){jogRequest=id;jogAck=false;jogAt=performance.now();confirmedLevelId='';}
-    const item={cmd,at:performance.now(),seq:payload.seq,levelRun:levelInitRequest};sent.set(id,item);
+    if(cmd==='BED_JOG'){jogRequest=id;jogAck=false;jogAt=performance.now();jogLastAck=jogAt;confirmedLevelId='';}
+    const item={cmd,at:performance.now(),seq:payload.seq,levelRun:levelInitRequest,jogRun:payload.jog_run||''};sent.set(id,item);
     for(const [k,v] of sent)if(performance.now()-v.at>5000)sent.delete(k);
     if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){if(cmd==='BED_JOG'){jogNotice='직접 조정 ACK 시간 초과 · 전체 정지 요청';emergency('JOG_ACK_TIMEOUT');return;}const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';if(['MANUAL_MODE','RESETSTOP'].includes(cmd))modeNotice='모드 전환 ACK 시간 초과 · 통신 기록 확인 후 재시도';fail('ACK 시간 초과 · 실행 미확인');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasManual){if(ready())send('STOP');}else emergency();}},2500)};}
     if(cmd!=='IDLE'){el('mq-command-preview').textContent=JSON.stringify(payload);el('mq-tx').textContent=cmd+' 송신 요청 · 실행 미확인';
@@ -1283,7 +1283,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
       const navWasActive=supervisedCmd==='AUTO';
       if(navWasActive){const done=d.reason==='WAYPOINT_COMPLETE';localLock();el('real-nav-progress').textContent=done?'목적지 도달 · 전체 정지 요청 및 잠금':'Waypoint 안전 정지 · '+d.reason;el('real-route-state').textContent=el('real-nav-progress').textContent;modeNotice=el('real-nav-progress').textContent;}
 
-      if(d.manual_mode===true){clearHold();clearArm();clearAction();unlocked=false;controlMode='manual';nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);}
+      if(d.manual_mode===true){if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';confirmedLevelId='';clearHold();clearArm();clearAction();unlocked=false;controlMode='manual';nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);}
       else localLock();
       if(d.reason==='THERMAL_PERSON_CANDIDATE'){heatHoldKnown=true;heatMetaAt=performance.now();if(!heatAlertSeen){heatReview='';heatAlertSeen=true;}}
       if(/^(OBSTACLE_|SENSOR_|CLIFF_|AUTO_)/.test(d.reason||''))el('guard-event').textContent='최근 자동운전 안전 정지: '+d.reason+' · 자동운전 모드를 다시 설정하세요';
@@ -1293,11 +1293,12 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
       if(supervisedCmd==='AUTO'&&item?.cmd==='AUTO'){const why=d.reason;emergency('NAV_REJECTED');el('real-nav-progress').textContent='Waypoint 거부 · '+why;return;}
 
       log('ESP 거부: '+(item?.cmd||d.command||'-')+' / '+d.reason);
-      if(item?.cmd==='BED_JOG'&&d.request_id===jogRequest&&supervisedCmd==='BED_JOG'){jogNotice='직접 조정 거부 · '+d.reason;clearAction();supervisedCmd='';jogRequest='';jogAck=false;render();return;}
+      if(supervisedCmd==='BED_JOG'&&((item?.cmd==='BED_JOG'&&d.request_id===jogRequest)||(item?.cmd==='BED_JOG_KEEP'&&item.jogRun===jogRequest))){endJog('ESP32: '+d.reason);return;}
       if(item?.cmd==='LEVEL_KEEP'&&(!['LEVEL','LEVEL_INIT'].includes(supervisedCmd)||item.levelRun!==levelInitRequest))return;
       if(['LEVEL','LEVEL_INIT','LEVEL_KEEP'].includes(item?.cmd)){
+        if(!['LEVEL','LEVEL_INIT'].includes(supervisedCmd)||item.levelRun!==levelInitRequest)return;
         if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}
-        supervisedCmd='';if(item?.cmd==='LEVEL_INIT'||item?.cmd==='LEVEL_KEEP')confirmedLevelId='';clearAction();badge('mq-ack-state','수평제어 거부 · '+d.reason,'warn');if(armed&&ready())send('IDLE');render();return;
+        supervisedCmd='';if(item?.cmd==='LEVEL_INIT'||item?.cmd==='LEVEL_KEEP')confirmedLevelId='';clearAction();jogNotice='수평 보정 중단/거부 · '+d.reason;badge('mq-ack-state','수평제어 거부 · '+d.reason,'warn');if(armed&&ready())send('IDLE');render();return;
       }
       if(item&&['MANUAL_MODE','RESETSTOP'].includes(item.cmd)&&action?.id===d.request_id){modeNotice='모드 전환 거부: '+d.reason+' · 통신 기록 확인 후 재시도';}
       if(item&&(action?.id===d.request_id||(active&&item.cmd===active.cmd&&item.at>=active.at)||(armed&&item.cmd==='IDLE'&&!active&&!action))){
@@ -1314,11 +1315,13 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
         badge('mq-esp-state','Waypoint 제어 응답','ok');render();return;
       }
 
-      if(item.cmd==='LEVEL_KEEP')return;
+      if(item.cmd==='BED_JOG_KEEP'){if(supervisedCmd==='BED_JOG'&&item.jogRun===jogRequest)jogLastAck=performance.now();return;}
+      if(item.cmd==='BED_JOG_STOP'){log('ESP32 직접 조정 정지 요청 수신');return;}
+      if(item.cmd==='LEVEL_KEEP'){if(item.levelRun===levelInitRequest)levelAckAt=performance.now();return;}
       if(item.cmd==='IDLE')return;
       if(item.cmd==='IDLE'&&d.reason==='IDLE'){sent.delete(d.request_id);if(armed&&!active&&!action)lastIdleAck=performance.now();return;}
-      if(item.cmd==='LEVEL'||item.cmd==='LEVEL_INIT'){if(action?.id===d.request_id){clearAction();supervisedCmd=item.cmd;}badge('mq-esp-state',item.cmd==='LEVEL_INIT'?'초기 수평 맞춤 승인':'수평제어 승인','ok');log('ESP32 자세 제어 승인 · 바퀴 안전잠금과 분리');render();return;}
-      if(item.cmd==='LEVEL_STOP'){if(action?.id===d.request_id)clearAction();if(supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT')supervisedCmd='';badge('mq-esp-state','수평제어 정지 요청','ok');log('ESP32 수평제어 정지 요청');if(armed&&ready())send('IDLE');render();return;}
+      if(item.cmd==='LEVEL'||item.cmd==='LEVEL_INIT'){if(item.cmd==='LEVEL_INIT'&&d.reason==='INITIAL_LEVEL_DONE'){if(d.request_id===levelInitRequest&&supervisedCmd==='LEVEL_INIT'){confirmedLevelId=levelInitRequest;clearAction();if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';log('초기 수평 보정 완료 · ESP32 확인');render();}return;}if(action?.id===d.request_id){clearAction();supervisedCmd=item.cmd;levelAckAt=performance.now();}badge('mq-esp-state',item.cmd==='LEVEL_INIT'?'초기 수평 맞춤 승인':'수평제어 승인','ok');log('ESP32 자세 제어 승인 · 바퀴 안전잠금과 분리');render();return;}
+      if(item.cmd==='LEVEL_STOP'){if(action?.id!==d.request_id)return;clearAction();if(supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT')supervisedCmd='';badge('mq-esp-state','수평제어 정지 요청','ok');log('ESP32 수평제어 정지 요청');if(armed&&ready())send('IDLE');render();return;}
       if(item.cmd==='ACTUATOR_STOP'){if(action?.id===d.request_id)clearAction();badge('mq-esp-state','액추에이터 정지 요청','ok');log('액추에이터 이동 정지 요청');render();return;}
       badge('mq-esp-state','수신 확인','ok');el('mq-esp-rtt').textContent=Math.round(performance.now()-item.at)+' ms';return;
     }
@@ -1326,7 +1329,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(item?.cmd==='IDLE'){sent.delete(d.request_id);if(own&&d.reason==='IDLE'&&d.armed===true&&!active&&!action&&armed)lastIdleAck=performance.now();return;}
     if(item){badge('mq-ack-state',d.reason+' · 실행 미검증','ok');el('mq-ack-rtt').textContent=Math.round(performance.now()-item.at)+' ms';log('UNO ACK '+item.cmd+' '+d.reason);sent.delete(d.request_id);}
     if(action?.id===d.request_id){const cmd=action.cmd;clearAction();
-      if(cmd==='BED_JOG'){if(own&&d.request_id===jogRequest&&d.reason==='PAIR_STARTED'){jogAck=true;finishJog();}else{jogNotice='직접 조정 ACK 불일치';emergency('JOG_BAD_ACK');return;}}
+      if(cmd==='BED_JOG'){if(own&&d.request_id===jogRequest&&d.reason==='PAIR_STARTED'){jogAck=true;jogLastAck=performance.now();}else{jogNotice='직접 조정 ACK 불일치';emergency('JOG_BAD_ACK');return;}}
       else if(cmd==='MANUAL_MODE'&&d.reason==='MANUAL'&&own&&d.manual_mode===true){controlMode='manual';unlocked=false;clearArm();nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);beginModeLeveling();}
       else if(cmd==='RESETSTOP'&&d.reason==='RESET'&&own){controlMode='auto';unlocked=true;clearArm();beginModeLeveling();}
       else if(cmd==='ARM'&&d.reason==='ARMED'&&own&&d.armed===true){controlMode='auto';armed=true;lastIdleAck=performance.now();send('IDLE');}
@@ -1454,18 +1457,19 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const postureOnly=cmd==='LEVEL'||cmd==='LEVEL_INIT';
     const selectedMode=postureOnly?(controlMode==='manual'||controlMode==='auto'):(controlMode==='auto'&&unlocked&&armed);
     if(!ready()||!selectedMode||active||action||supervisedCmd||document.hidden)return;
-    supervisedCmd=cmd;
+    supervisedCmd=cmd;levelAckAt=performance.now();if(postureOnly)jogNotice='';
     if(!send(cmd,true,extra)){supervisedCmd='';if(postureOnly)send('LEVEL_STOP');else emergency(cmd+'_SEND_FAILED');return;}
     supervisedTimer=setInterval(()=>{
       if(!supervisedCmd)return;
       if(!ready()||document.hidden){stop('SUPERVISED_LINK_LOST');return;}
       if(cmd==='AUTO'&&(performance.now()-navAckAt>2500||!navGpsOK())){emergency('NAV_ACK_OR_GPS_TIMEOUT');return;}
-      if(!send(postureOnly?'LEVEL_KEEP':cmd,false,extra)){if(postureOnly)stopLevel(cmd+'_RENEW_FAILED');else emergency(cmd+'_RENEW_FAILED');return;}
+      if(postureOnly&&performance.now()-levelAckAt>3000){stopLevel('LEVEL_ACK_TIMEOUT');return;}
+      if(!send(postureOnly?'LEVEL_KEEP':cmd,false,postureOnly?{...extra,level_run:levelInitRequest}:extra)){if(postureOnly)stopLevel(cmd+'_RENEW_FAILED');else emergency(cmd+'_RENEW_FAILED');return;}
     },250);
     render();
   }
   function stopLevel(reason='USER_STOP'){
-    if(supervisedCmd==='BED_JOG'){jogNotice='직접 조정 정지 요청';emergency(reason);return;}
+    if(supervisedCmd==='BED_JOG'){endJog(reason);return;}
     if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}
     if(supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT')supervisedCmd='';
     clearAction();
@@ -1502,11 +1506,11 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     controlMode='auto_pending';render();
     if(!send('RESETSTOP',true)){controlMode='none';render();}
   }
-  function stopForContext(reason){if(controlMode==='manual')stop(reason);else emergency(reason);}
+  function stopForContext(reason){if(supervisedCmd==='BED_JOG'){endJog(reason);return;}if(controlMode==='manual')stop(reason);else emergency(reason);}
   function startBedInitialLevel(){
     if(!modeSelected()){el('real-bed-cal-state').textContent='먼저 수동운전 또는 자동운전 모드를 선택하세요.';return;}
     if(armed){log('초기 수평 보정은 ARM 해제 상태에서 실행하세요.');return;}
-    if(!el('real-mode-safe').checked){log('수평 보정 재실행 대기 · 안전 확인 필요');el('real-mode-safe').focus();return;}
+    if(!el('real-mode-safe').checked){jogNotice='수평 보정 재실행: 안전 확인란 체크 필요';log(jogNotice);el('real-mode-safe').focus();render();return;}
     startSupervised('LEVEL_INIT',{load_present:el('real-bed-load').checked});
   }
   function startBedLevel(){
@@ -1521,30 +1525,48 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(document.hidden)return '현재 제어 화면 활성화 필요';
     if(!el('real-mode-safe').checked)return '차체 및 베드 안전 확인란 체크 필요';
     if(el('real-bed-load').checked)return '실제 베드를 비운 뒤 탑재 체크 해제 필요';
-    if(!bedTelemetryFresh()||bedLast.imu_status!=='OK'||!imuLast||!validAuxTime(imuLast.sample_ms)||performance.now()-imuLast.received>=800)return '최신 IMU / 베드 상태 수신 대기';
-    if(bedLast.moving||bedLast.tracking)return '액추에이터 작동 중 · 수평 제어 정지 후 조정';
+    // ESP32 checks actual current IMU and movement. MQTT telemetry can arrive late; do not silently disable.
     return '';
   }
   function canJog(){return !jogBlockReason();}
-  function startJog(b){
-    if(!canJog())return;
-    const [axis,dir]=b.dataset.bedJog.split(':');
-    supervisedCmd='BED_JOG';jogNotice='';
-    if(!send('BED_JOG',true,{axis,direction:Number(dir),load_present:false})){if(supervisedCmd==='BED_JOG')emergency('JOG_SEND_FAILED');}
+  function clearJogHold(){
+    const hold=jogHold;jogHold=null;
+    if(hold){clearInterval(hold.timer);try{if(hold.button.hasPointerCapture(hold.pointer))hold.button.releasePointerCapture(hold.pointer);}catch(e){}}
+  }
+  function endJog(reason='RELEASE'){
+    if(supervisedCmd!=='BED_JOG'&&!jogHold)return;
+    const run=jogRequest;clearJogHold();supervisedCmd='';jogRequest='';jogAck=false;clearAction();
+    jogNotice='직접 조정 정지 요청 · '+reason;log(jogNotice);
+    if(ready()&&run)send('BED_JOG_STOP',false,{jog_run:run});
+    render();
+  }
+  function startJog(b,event){
+    if(!canJog()||(event.pointerType==='mouse'&&event.button!==0))return;
+    event.preventDefault();const [axis,dir]=b.dataset.bedJog.split(':');
+    supervisedCmd='BED_JOG';jogNotice='';jogHold={button:b,pointer:event.pointerId,timer:null};
+    try{b.setPointerCapture(event.pointerId);}catch(e){}
+    if(!send('BED_JOG',true,{axis,direction:Number(dir),load_present:false})){if(supervisedCmd==='BED_JOG')emergency('JOG_SEND_FAILED');return;}
+    if(!jogHold)return;
+    jogHold.timer=setInterval(()=>{
+      if(!jogHold||supervisedCmd!=='BED_JOG')return;
+      if(!ready()||document.hidden){endJog('LINK_OR_VISIBILITY');return;}
+      if(performance.now()-jogAt>=3000){endJog('3초 제한 · 다시 누르기');return;}
+      if(performance.now()-jogLastAck>1200){endJog('ACK_TIMEOUT');return;}
+      send('BED_JOG_KEEP',false,{jog_run:jogRequest});
+    },150);
     render();
   }
   function finishJog(){
-    if(supervisedCmd!=='BED_JOG'||!jogRequest||!bedTelemetryFresh()||bedLast.level_request_id!==jogRequest||bedLast.moving||bedLast.tracking)return;
-    if(['MANUAL_JOG_DONE','JOG_NO_MOTION','JOG_WRONG_DIRECTION'].includes(bedLast.state)){
-      if(!jogAck)return;
-      jogNotice=bedLast.state==='JOG_NO_MOTION'?'IMU 각도 변화 없음 · 리미트 / 전원 / 드라이버 확인':bedLast.state==='JOG_WRONG_DIRECTION'?'요청과 반대 각도로 움직임 · 축 방향 부호 확인':'IMU 각도 변화 및 방향 확인 · 다시 조정하거나 0° 자동 보정 실행';
-      log('직접 조정 결과 · '+bedLast.state+' · '+jogRequest);supervisedCmd='';jogRequest='';jogAck=false;clearAction();render();
-    }else if(bedLast.state!=='MANUAL_JOG'){
-      jogNotice='직접 조정 정지 · '+bedLast.state;emergency('JOG_STOPPED');
-    }
+    if(supervisedCmd!=='BED_JOG'||!jogRequest||!bedTelemetryFresh()||bedLast.level_request_id!==jogRequest)return;
+    if(!bedLast.moving&&!bedLast.tracking&&bedLast.state!=='MANUAL_JOG_HOLD')endJog(bedLast.state);
   }
-  document.querySelectorAll('[data-bed-jog]').forEach(b=>b.addEventListener('click',()=>startJog(b)));
-  setInterval(()=>{if(supervisedCmd==='BED_JOG'&&(!ready()||document.hidden||performance.now()-jogAt>4500)){jogNotice='직접 조정 상태 확인 실패 · 전체 정지 요청';emergency('JOG_STATUS_TIMEOUT');}},200);
+  document.querySelectorAll('[data-bed-jog]').forEach(b=>{
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+    b.addEventListener('pointerdown',e=>startJog(b,e));
+    for(const type of ['pointerup','pointercancel','lostpointercapture','pointerleave'])b.addEventListener(type,e=>{if(jogHold?.pointer===e.pointerId)endJog(type);});
+  });
+  window.addEventListener('pointerup',e=>{if(jogHold?.pointer===e.pointerId)endJog('WINDOW_POINTERUP');});
+  window.addEventListener('pointercancel',e=>{if(jogHold?.pointer===e.pointerId)endJog('WINDOW_POINTERCANCEL');});
   function startPress(b,e){
     if(!ready()||controlMode!=='manual'||!bedLevelReady()||action||active||supervisedCmd||performance.now()<nextDriveAt||document.hidden||(e.pointerType==='mouse'&&e.button!==0))return;
     e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(err){return;}
