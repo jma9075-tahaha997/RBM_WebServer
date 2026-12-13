@@ -225,7 +225,7 @@ const defaults=[
  {id:"WP-07",name:"좌측 하단 통로",x:301,y:700,lat:null,lon:null}
 ];
 const clone=v=>JSON.parse(JSON.stringify(v));
-let points=loadPoints(), edges=loadEdges(), selectedId=null, editorId=null, adding=false, photoURL="RBM_Project_Map.webp";
+let points=loadPoints(), edges=loadEdges(), selectedId=null, editorId=null, adding=false, photoURL="./data/RBM_Project_Map.png";
 let history=[], page="home", clickCount=0, popupAction=null, popupCancelAction=null, popupOpen=false;
 function numberedNames(list){return list.map((p,i)=>i<12?{...p,name:`${i+1}번`}:p);}
 function loadPoints(){
