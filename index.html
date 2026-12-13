@@ -71,12 +71,27 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel"><h2>실제 ESP32 연결 테스트</h2><p class="hint">기존 길안내와 긴급 구조는 시뮬레이션입니다. 이 화면에서만 실제 MQTT 메시지를 송수신합니다. 실제 주행 시험 화면입니다. 차체를 고정하고 바퀴를 띄운 상태에서만 사용하세요. 최초에는 모터 전원을 분리하고 ACK와 PWM 신호를 검증하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">비밀번호는 파일이나 브라우저 저장소에 저장하지 않습니다.</p></div>
   <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>위성 수: <strong id="mq-sat">-</strong></div><div>HDOP: <strong id="mq-hdop">-</strong></div><div>고도: <strong id="mq-alt">-</strong></div><div>속도: <strong id="mq-speed">-</strong></div><div>NMEA 바이트: <strong id="mq-gps-chars">-</strong></div><div>체크섬 정상 / 오류: <strong id="mq-gps-checksum">-</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">NEO-6M 실측 GPS · 약 2초 간격 전송(제어 우선). Fix가 없거나 오래된 좌표는 표시하지 않습니다.</p><div id="mq-rbm-map" class="map" style="margin-top:10px"><img id="mq-rbm-photo" alt="RBM 사진 지도" src="RBM_Project_Map.webp"><svg id="mq-rbm-overlay" viewBox="0 0 1248 1248" preserveAspectRatio="none"></svg></div><p class="hint" id="mq-rbm-map-note">실측 GPS와 지도 보정 대기</p></div>
   <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">이 화면에서는 이용객 위치를 서버로 송신하지 않습니다.</p></div>
-  <div class="panel stack" id="real-control"><h2>실제 RBM 리모컨 — Stage 7-E 거리 안전 제한</h2><p class="hint">웹 잠금 해제 버튼이 ESP ENABLE 및 RESETSTOP을 처리합니다. 이후 주행 허가(ARM)를 누르세요. 방향 버튼을 누르는 동안만 주행합니다. 버튼을 놓으면 STOP을 송신하고, 정지 ACK 이후 ARM을 유지합니다. 통신이 끊기면 잠금 후 웹 잠금 해제부터 다시 진행하세요. 물리적 전원 차단 수단을 준비하세요.</p>
+  <div class="panel stack" id="real-control"><h2>실제 RBM 리모컨 — Stage 7-E 거리 안전 제한</h2><p class="hint">웹 잠금 해제 버튼이 ESP ENABLE 및 RESETSTOP을 처리합니다. 이후 주행 허가(ARM)를 누르세요. 수동 방향 버튼은 누르는 동안만 주행합니다. 후방 좌/우회전은 후진 차동 회전입니다. Waypoint AUTO 및 베드 LEVEL은 별도 유지 명령을 반복 전송합니다. 통신이 끊기면 잠금 후 웹 잠금 해제부터 다시 진행하세요. 물리적 전원 차단 수단을 준비하세요.</p>
   <div class="twocol"><button type="button" class="secondary" id="real-reset" disabled>잠금 해제</button><button type="button" class="primary" id="real-arm" disabled>주행 허가 (ARM)</button></div>
   <div class="manual-state" id="real-state" role="status">잠금 / 연결 대기</div>
   <p class="hint" id="guard-state" role="status">Stage 7-E 거리 데이터 수신 대기</p>
   <p class="small" id="guard-event" role="status">최근 거리 안전 잠금: 없음</p>
-  <div class="manual-grid" id="real-grid"><div></div><button type="button" class="primary" data-real="F" disabled><span>↑</span>전진</button><div></div><button type="button" class="primary" data-real="L" disabled><span>←</span>좌회전</button><button type="button" class="danger" id="mq-stop" disabled><span>■</span>STOP</button><button type="button" class="primary" data-real="R" disabled><span>→</span>우회전</button><button type="button" class="primary" data-real="SL" disabled><span>↶</span>제자리 좌</button><button type="button" class="primary" data-real="B" disabled><span>↓</span>후진</button><button type="button" class="primary" data-real="SR" disabled><span>↷</span>제자리 우</button></div>
+  <div class="panel stack" id="real-bed-controls" style="border:1px solid #c6d9c8">
+    <h2>리니어 액추에이터 · 실제 베드 수평 제어</h2>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-bed-load" type="checkbox" style="width:auto"> 베드에 요구조자 / 수납물이 탑재되어 있음</label>
+    <div class="twocol"><button type="button" class="secondary" id="real-bed-calibrate" disabled>초기 수평 설정 (무부하)</button><button type="button" class="primary" id="real-bed-level" disabled>수평 자동 추종 시작</button></div>
+    <p class="small" id="real-bed-cal-state">초기 영점 미설정 · 베드 장착 MPU 수신 대기</p>
+    <p class="hint">초기 설정은 베드가 비어 있고 액추에이터가 중간 스트로크 부근에 있을 때 실행하세요. MPU Roll/Pitch를 0°에 수렴시키고 현재 위치를 R/P=75mm 기준점으로 저장합니다. 액추에이터 위치는 이동시간 기반 추정이며 실제 위치센서 피드백은 아닙니다. 수평 추종 중지에는 STOP을 사용하세요.</p>
+  </div>
+  <div class="panel stack" id="real-waypoint-controls" style="border:1px solid #c6d9c8">
+    <h2>실제 GPS Waypoint 주행</h2>
+    <label for="real-waypoint-destination">목적지 Waypoint</label><select id="real-waypoint-destination"></select>
+    <label for="real-heading-deg">현재 차량 전방의 방위각 (도, 북=0° / 동=90°)</label><input id="real-heading-deg" type="number" min="0" max="359.9" step="0.1" placeholder="예: 90">
+    <p class="small" id="real-route-state">RBM GPS Fix 및 GPS 좌표가 등록된 Waypoint 경로 대기</p>
+    <button type="button" class="primary" id="real-waypoint-start" disabled>선택한 Waypoint까지 실제 주행 시작</button>
+    <p class="hint">실제 주행은 RBM NEO-6M GPS 좌표와 Waypoint에 저장된 위도/경도, 등록된 연결망을 사용합니다. 경로에 포함된 모든 Waypoint는 GPS 좌표가 있어야 합니다. 방위각은 나침반으로 차량 전방 방향을 확인해 입력하세요. 주행 중 정지는 STOP 또는 ALL STOP을 사용하세요.</p>
+  </div>
+  <div class="manual-grid" id="real-grid"><div></div><button type="button" class="primary" data-real="F" disabled><span>↑</span>전진</button><div></div><button type="button" class="primary" data-real="L" disabled><span>←</span>좌회전</button><button type="button" class="danger" id="mq-stop" disabled><span>■</span>STOP</button><button type="button" class="primary" data-real="R" disabled><span>→</span>우회전</button><button type="button" class="primary" data-real="BL" disabled><span>↙</span>후방 좌회전</button><button type="button" class="primary" data-real="B" disabled><span>↓</span>후진</button><button type="button" class="primary" data-real="BR" disabled><span>↘</span>후방 우회전</button></div>
   <button class="danger" type="button" id="real-allstop" disabled>ALL STOP · 전체 정지 및 잠금</button><p class="small" id="real-pwm">목표 PWM: 0 / 0 (실측 아님)</p><p class="small" id="real-stop-debug" role="status">최근 정지 원인: 아직 없음</p>
   <div class="details"><div>Topic: <strong>rbm/cmd/drive</strong></div><pre class="mq-json" id="mq-command-preview">송신 대기</pre></div><p id="mq-tx" class="small" role="status">송신 전</p><div class="details"><div>ACK Topic: <strong>rbm/ack</strong></div><div>ESP32 수신: <strong id="mq-esp-state" class="mq-state">대기 전</strong></div><div>ESP32 응답 시간: <strong id="mq-esp-rtt">-</strong></div><div>UNO 수신: <strong id="mq-ack-state" class="mq-state">대기 전</strong></div><div>UNO 응답 시간 (Web 왕복): <strong id="mq-ack-rtt">-</strong></div><div>실제 모터 회전/정지: <strong>미검증</strong></div></div><p class="hint">ACK는 명령 처리 확인입니다. 물리적 비상 정지 장치가 아니며 실제 RPM은 측정하지 않습니다. 기존 길안내 및 구조 화면은 여전히 시뮬레이션입니다.</p></div>
   <div class="panel" id="distance-panel"><div class="row"><h2>실시간 거리 센서</h2><span class="mq-state" id="dist-state">연결 전</span></div>
@@ -176,7 +191,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>길안내 진행</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
   <div class="status"><strong id="nav-state">길안내 진행 중</strong></div><div class="panel"><h2>RBM 가상 현재 위치</h2><div id="nav-map" class="map"></div></div>
   <div class="details"><div>목적지: <strong id="nav-destination">-</strong></div><div>다음 경유지: <strong id="nav-next">-</strong></div><div>가상 좌표: <strong id="nav-pos">-</strong></div><div>진행률: <strong id="nav-percent">0%</strong></div><div class="progress"><div id="nav-fill"></div></div></div>
-  <div class="panel manual-panel stack"><h2>RBM 직접 조종</h2><p class="hint" style="margin:0">가상 조종 테스트 · 실제 모터와 미연결</p><div class="twocol"><button class="manual-mode-on" data-mode="auto">자동주행</button><button class="manual-mode-off" data-mode="manual" disabled>수동조종</button></div><div class="manual-state" aria-live="polite">자동주행</div><div class="manual-grid"><button type="button" class="primary" data-drive="SPIN_LEFT" disabled><span aria-hidden="true">↶</span>좌 제자리 회전</button><button type="button" class="primary" data-drive="FORWARD" disabled><span aria-hidden="true">↑</span>직진</button><button type="button" class="primary" data-drive="SPIN_RIGHT" disabled><span aria-hidden="true">↷</span>우 제자리 회전</button><button type="button" class="primary" data-drive="LEFT" disabled><span aria-hidden="true">←</span>좌회전</button><button type="button" class="danger" data-drive="STOP"><span aria-hidden="true">■</span>정지</button><button type="button" class="primary" data-drive="RIGHT" disabled><span aria-hidden="true">→</span>우회전</button><div></div><button type="button" class="primary" data-drive="REVERSE" disabled><span aria-hidden="true">↓</span>후진</button><div></div></div><label>주행 속도 <output class="manual-speed-value">25%</output><input class="manual-speed" aria-label="수동 주행 속도" type="range" min="10" max="40" step="5" value="25" disabled></label><div class="small manual-wheel">좌측 0% / 우측 0%</div><p class="hint manual-note" style="margin:0">수동조종을 선택한 뒤 방향 버튼을 누르고 있는 동안만 움직입니다.</p></div>
+  <div class="panel manual-panel stack"><h2>RBM 직접 조종</h2><p class="hint" style="margin:0">가상 조종 테스트 · 실제 모터와 미연결</p><div class="twocol"><button class="manual-mode-on" data-mode="auto">자동주행</button><button class="manual-mode-off" data-mode="manual" disabled>수동조종</button></div><div class="manual-state" aria-live="polite">자동주행</div><div class="manual-grid"><button type="button" class="primary" data-drive="BACK_LEFT" disabled><span aria-hidden="true">↶</span>후방 좌회전</button><button type="button" class="primary" data-drive="FORWARD" disabled><span aria-hidden="true">↑</span>직진</button><button type="button" class="primary" data-drive="BACK_RIGHT" disabled><span aria-hidden="true">↷</span>후방 우회전</button><button type="button" class="primary" data-drive="LEFT" disabled><span aria-hidden="true">←</span>좌회전</button><button type="button" class="danger" data-drive="STOP"><span aria-hidden="true">■</span>정지</button><button type="button" class="primary" data-drive="RIGHT" disabled><span aria-hidden="true">→</span>우회전</button><div></div><button type="button" class="primary" data-drive="REVERSE" disabled><span aria-hidden="true">↓</span>후진</button><div></div></div><label>주행 속도 <output class="manual-speed-value">25%</output><input class="manual-speed" aria-label="수동 주행 속도" type="range" min="10" max="40" step="5" value="25" disabled></label><div class="small manual-wheel">좌측 0% / 우측 0%</div><p class="hint manual-note" style="margin:0">수동조종을 선택한 뒤 방향 버튼을 누르고 있는 동안만 움직입니다.</p></div>
   <button type="button" class="danger" onclick="askRescue('직접 긴급 요청')">긴급</button>
   <div class="bottom"><button id="nav-pause" class="secondary" onclick="toggleNavPause()">일시정지</button><button class="danger" onclick="stopGuide()">길안내 종료</button></div>
 </section>
@@ -188,7 +203,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel" data-rescue-stage="3" id="loading-pose-panel" hidden><h2 id="loading-pose-title">F-4-1 차량 위치 미세 조정</h2><div id="loading-map" class="map"></div><div class="details">차량 전방각: <strong id="loading-heading">-</strong><div>필요 회전각: <strong id="loading-delta">-</strong></div><div id="loading-distance" class="hint">차량과 요구조자 사이의 거리를 약 1m 정도 확보해 주세요.</div><div>정렬 상태: <strong id="loading-state">대기</strong></div></div><div id="loading-align-controls" class="stack"><div class="twocol"><button id="loading-align" class="primary" onclick="startLoadingAlignment()">자동 회전 시작</button><button class="danger" onclick="stopLoadingDriving()">정지</button></div><button class="secondary" onclick="backToLoadingPosition()">← 위치 미세 조정으로</button></div><p class="hint">노란 화살표는 차량 전방, 보라색 선은 베드 후방입니다. 실제 거리 및 장애물은 확인하지 않는 시뮬레이션입니다.</p></div>
   <div class="panel" data-rescue-stage="3" id="loading-bed-panel" hidden><h2 id="loading-bed-title">F-4-3 슬라이딩 베드 전개</h2><svg viewBox="0 0 320 150" width="100%" role="img" aria-label="차량 후방 슬라이딩 베드 상태"><rect width="320" height="150" rx="12" fill="#e8efe9"/><g fill="#38483d"><rect x="70" y="31" width="25" height="14" rx="4"/><rect x="115" y="31" width="25" height="14" rx="4"/><rect x="160" y="31" width="25" height="14" rx="4"/><rect x="70" y="105" width="25" height="14" rx="4"/><rect x="115" y="105" width="25" height="14" rx="4"/><rect x="160" y="105" width="25" height="14" rx="4"/></g><rect x="62" y="40" width="133" height="70" rx="8" fill="#91b79a" stroke="#254f36" stroke-width="2"/><path d="M57 75 H30 M39 67 L30 75 39 83" fill="none" stroke="#287a4b" stroke-width="3"/><text x="31" y="58" font-size="12" fill="#254f36">전방</text><g id="bed-platform"><rect x="75" y="48" width="111" height="54" rx="6" fill="#d2e2d0" stroke="#287a4b" stroke-width="2"/><text id="bed-visual-label" x="130" y="79" text-anchor="middle" font-size="13" fill="#254f36">BED</text></g><text x="273" y="135" font-size="12" text-anchor="middle" fill="#254f36">후방 전개 →</text></svg><svg viewBox="0 0 320 82" width="100%" role="img" aria-label="베드 측면 기울기"><rect width="320" height="82" rx="10" fill="#e8efe9"/><text x="12" y="15" font-size="10" fill="#254f36">측면 · 전방 ←</text><text id="bed-side-angle" x="308" y="15" text-anchor="end" font-size="11" fill="#254f36">Pitch 0°</text><rect x="58" y="42" width="132" height="13" rx="3" fill="#91b79a" stroke="#254f36"/><g fill="#38483d"><circle cx="75" cy="57" r="9"/><circle cx="124" cy="57" r="9"/><circle cx="173" cy="57" r="9"/></g><line x1="55" y1="31" x2="290" y2="31" stroke="#a4b5a6" stroke-dasharray="4 3"/><g id="bed-side-platform"><rect x="66" y="27" width="120" height="8" rx="3" fill="#d2e2d0" stroke="#287a4b" stroke-width="2"/></g><text x="305" y="72" text-anchor="end" font-size="10" fill="#254f36">후방 →</text></svg><div class="details">베드: <strong id="bed-status">수납</strong><div>Roll / RCLA: <strong id="bed-roll">0°</strong></div><div>Pitch / PCLA: <strong id="bed-pitch">0°</strong></div><div>LAMD: <strong id="bed-lamd">대기</strong></div><div>요구조자: <strong id="bed-passenger">미탑승</strong></div></div><button id="bed-slide" class="primary" style="width:100%" onclick="toggleBedSlide()">베드 자동 전개</button><button id="bed-board" class="primary" style="width:100%" onclick="toggleBoarding()" hidden>요구조자 탑승 확인</button><p class="hint">가상 베드 제어입니다. 탑승 시 후방을 −5°로 낮추고, 수납 전 0°로 복귀합니다. 전개 중·전개 상태에서는 차량 조종을 잠급니다.</p></div>
   <div class="panel" data-rescue-stage="4" hidden><h2>F-5 탑승 후 하산</h2><div id="descent-map" class="map"></div><div class="details">상태: <strong id="descent-state">대기</strong><div>다음 경유지: <strong id="descent-next">-</strong></div><div>진행률: <strong id="descent-percent">0%</strong></div><div>가상 지형 Roll/Pitch: <strong id="terrain-angles">0° / 0°</strong></div><div>가상 베드 보정: <strong id="bed-compensation">0° / 0°</strong></div></div><div class="progress"><div id="descent-fill"></div></div><button id="descent-pause" class="secondary" onclick="toggleDescentPause()" disabled>하산 일시정지</button></div>
-  <div class="panel manual-panel stack" data-rescue-stage="2 3 4" hidden><h2>RBM 직접 조종</h2><p class="hint" style="margin:0">가상 조종 테스트 · 실제 모터와 미연결</p><div class="twocol"><button class="manual-mode-on" data-mode="auto">자동주행</button><button class="manual-mode-off" data-mode="manual" disabled>수동조종</button></div><div class="manual-state" aria-live="polite">자동주행</div><div class="manual-grid"><button type="button" class="primary" data-drive="SPIN_LEFT" disabled><span aria-hidden="true">↶</span>좌 제자리 회전</button><button type="button" class="primary" data-drive="FORWARD" disabled><span aria-hidden="true">↑</span>직진</button><button type="button" class="primary" data-drive="SPIN_RIGHT" disabled><span aria-hidden="true">↷</span>우 제자리 회전</button><button type="button" class="primary" data-drive="LEFT" disabled><span aria-hidden="true">←</span>좌회전</button><button type="button" class="danger" data-drive="STOP"><span aria-hidden="true">■</span>정지</button><button type="button" class="primary" data-drive="RIGHT" disabled><span aria-hidden="true">→</span>우회전</button><div></div><button type="button" class="primary" data-drive="REVERSE" disabled><span aria-hidden="true">↓</span>후진</button><div></div></div><label>주행 속도 <output class="manual-speed-value">25%</output><input class="manual-speed" aria-label="수동 주행 속도" type="range" min="10" max="40" step="5" value="25" disabled></label><div class="small manual-wheel">좌측 0% / 우측 0%</div><p class="hint manual-note" style="margin:0">수동조종을 선택한 뒤 방향 버튼을 누르고 있는 동안만 움직입니다.</p></div>
+  <div class="panel manual-panel stack" data-rescue-stage="2 3 4" hidden><h2>RBM 직접 조종</h2><p class="hint" style="margin:0">가상 조종 테스트 · 실제 모터와 미연결</p><div class="twocol"><button class="manual-mode-on" data-mode="auto">자동주행</button><button class="manual-mode-off" data-mode="manual" disabled>수동조종</button></div><div class="manual-state" aria-live="polite">자동주행</div><div class="manual-grid"><button type="button" class="primary" data-drive="BACK_LEFT" disabled><span aria-hidden="true">↶</span>후방 좌회전</button><button type="button" class="primary" data-drive="FORWARD" disabled><span aria-hidden="true">↑</span>직진</button><button type="button" class="primary" data-drive="BACK_RIGHT" disabled><span aria-hidden="true">↷</span>후방 우회전</button><button type="button" class="primary" data-drive="LEFT" disabled><span aria-hidden="true">←</span>좌회전</button><button type="button" class="danger" data-drive="STOP"><span aria-hidden="true">■</span>정지</button><button type="button" class="primary" data-drive="RIGHT" disabled><span aria-hidden="true">→</span>우회전</button><div></div><button type="button" class="primary" data-drive="REVERSE" disabled><span aria-hidden="true">↓</span>후진</button><div></div></div><label>주행 속도 <output class="manual-speed-value">25%</output><input class="manual-speed" aria-label="수동 주행 속도" type="range" min="10" max="40" step="5" value="25" disabled></label><div class="small manual-wheel">좌측 0% / 우측 0%</div><p class="hint manual-note" style="margin:0">수동조종을 선택한 뒤 방향 버튼을 누르고 있는 동안만 움직입니다.</p></div>
   <div class="panel" data-rescue-stage="5" hidden><h2>F-6 구조대원 인계</h2><div class="details">하산 상태: <strong>입구 도착</strong><div>요구조자: <strong>탑승 완료 (가상)</strong></div></div><p>구조대원에게 요구조자를 인계한 후 인계 완료를 눌러 주세요.</p></div>
   <div class="panel" data-rescue-stage="6" hidden><h2>F-7 구조 절차 완료</h2><p>가상 구조대원 인계가 완료되었습니다.</p><p class="small">완료 확인을 누르면 처음 화면으로 돌아갑니다.</p></div>
   <div class="rescue-actions"><p id="rescue-action-hint" class="small" aria-live="polite"></p><div class="row"><button class="danger" id="rescue-exit" onclick="cancelRescue()">구조 종료</button><button id="rescue-next" class="primary grow" onclick="advanceRescue()">요구조자 위치 확인</button></div></div>
@@ -245,6 +260,7 @@ function saveData(){
     localStorage.setItem(STORAGE,JSON.stringify(points));
     localStorage.setItem(NAME_MIGRATION,"1");
     localStorage.setItem(EDGE_STORAGE,JSON.stringify(edges));
+    if(window.refreshHardwareWaypointDestination)window.refreshHardwareWaypointDestination();
     return true;
   }catch(e){alert('브라우저 저장소에 저장하지 못했습니다.');return false;}
 }
@@ -802,8 +818,8 @@ function haltAll(){clearManual();nav.active=false;nav.m=motion();rescue.active=f
 let last=performance.now();function loop(now){const dt=Math.min((now-last)/1000,.1);last=now;stepManual(dt);stepLoading(dt);if(nav.active){const done=stepMotion(nav.m,dt);if(page==="navigation")updateNavigation();if(done)ask("목적지 도착","가상 길안내가 완료됐어.",()=>{clearManual();nav.active=false;nav.m=motion();history=[];showPage("guide",false);},null,false);}if(rescue.active){let done=false;if(rescue.step===2)done=stepMotion(rescue.approach,dt);else if(rescue.step===4)done=stepMotion(rescue.descent,dt);if(page==="rescue")updateRescue();if(done)updateRescue();}refreshManualPanels();requestAnimationFrame(loop);}
 // Manual driving is intentionally simulation-only. No motor commands are sent.
 const manual={motion:null,position:null,heading:0,drive:"STOP",pointer:null,speed:25,note:""};
-const driveMix={FORWARD:[1,1],REVERSE:[-1,-1],LEFT:[.4,1],RIGHT:[1,.4],SPIN_LEFT:[-1,1],SPIN_RIGHT:[1,-1],STOP:[0,0]};
-const driveLabel={FORWARD:"직진",REVERSE:"후진",LEFT:"좌회전",RIGHT:"우회전",SPIN_LEFT:"좌 제자리 회전",SPIN_RIGHT:"우 제자리 회전",STOP:"정지"};
+const driveMix={FORWARD:[1,1],REVERSE:[-1,-1],LEFT:[.4,1],RIGHT:[1,.4],BACK_LEFT:[-.4,-1],BACK_RIGHT:[-1,-.4],STOP:[0,0]};
+const driveLabel={FORWARD:"직진",REVERSE:"후진",LEFT:"좌회전",RIGHT:"우회전",BACK_LEFT:"후방 좌회전",BACK_RIGHT:"후방 우회전",STOP:"정지"};
 function currentDrivingMotion(){if(page==="navigation"&&nav.active&&nav.m.running)return nav.m;if(page==="rescue"&&rescue.active&&!bed.extended){if(loadingActive()&&loading.sub===0&&!loading.rotating&&bed.travel===0&&bed.moving===null)return loading.m;if(rescue.step===2&&rescue.approach.running)return rescue.approach;if(rescue.step===4&&rescue.descent.running)return rescue.descent;}return null;}
 function stopManual(){manual.drive="STOP";manual.pointer=null;}
 function clearManual(){stopManual();Object.assign(manual,{motion:null,position:null,note:""});}
@@ -879,6 +895,7 @@ function refreshManualPanels(){const available=!!currentDrivingMotion(),active=!
 function initManualPanels(){document.querySelectorAll('.manual-panel').forEach(panel=>{panel.querySelector('[data-mode="manual"]').addEventListener('click',enterManual);panel.querySelector('[data-mode="auto"]').addEventListener('click',resumeAuto);panel.querySelector('.manual-speed').addEventListener('input',e=>{manual.speed=Number(e.target.value);refreshManualPanels();});panel.querySelectorAll('[data-drive]').forEach(b=>{const cmd=b.dataset.drive;if(cmd==="STOP"){b.addEventListener('click',stopDriving);return;}b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{if(!manual.motion||popupOpen||manual.pointer!==null||!currentDrivingMotion()||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(err){return;}manual.pointer=e.pointerId;manual.drive=cmd;manual.note="";refreshManualPanels();});const release=e=>{if(manual.pointer===e.pointerId){stopManual();refreshManualPanels();}};['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(type=>b.addEventListener(type,release));});});window.addEventListener('pointerup',e=>{if(manual.pointer===e.pointerId)stopManual();});window.addEventListener('pointercancel',()=>stopManual());window.addEventListener('blur',()=>{stopManual();if(loadingActive())loading.rotating=false;});window.addEventListener('pagehide',()=>stopManual());document.addEventListener('visibilitychange',()=>{if(document.hidden){stopManual();if(loadingActive())loading.rotating=false;}});}
 
 initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
+window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.getItem(STORAGE));if(Array.isArray(saved)){points=saved;const e=JSON.parse(localStorage.getItem(EDGE_STORAGE)||'[]');if(Array.isArray(e))edges=e;refreshWaypointDestination();}}catch(err){}});
 /* MQTT 통신 검증 전용. 기존 시뮬레이션의 상태/경로/저장소와 분리. */
 (() => {
   'use strict';
@@ -893,9 +910,9 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   let ackReady=false;
   const DIST_TOPIC='rbm/sensor/distance', DIST_NAMES=['FDMS','LDMS','RDMS','DDMS'], DIST_STALE=2000;
   const DIST_ERRORS=['NO_ECHO','ECHO_HIGH','OUT_OF_RANGE','WAIT'];
-  let distanceReady=false, distanceSubFailed=false, distanceLast=null, distanceRxCount=0, distanceParseErrors=0;
+  let distanceReady=false, distanceSubFailed=false, distanceLast=null;
   const AUX_TOPIC='rbm/sensor/aux', AUX_STALE=3000;
-  let auxReady=false,auxSubFailed=false,imuLast=null,thermalLast=null,auxRxCount=0,auxParseErrors=0;
+  let auxReady=false,auxSubFailed=false,imuLast=null,thermalLast=null;
   let heatHoldKnown=null,heatMetaAt=0,heatPacketMs=0,heatEvent=null,heatReview='',heatAlertSeen=false;
   const eventCells=Array.from({length:64},()=>{const c=document.createElement('div');c.style.cssText='aspect-ratio:1;display:grid;place-items:center;font-size:clamp(9px,2.5vw,13px);border-radius:3px';el('heat-event-grid').append(c);return c;});
   function thermalGate(){ return ''; } // AMG monitor only
@@ -911,14 +928,13 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   function validAuxTime(t){return Number.isSafeInteger(t)&&Date.now()-t>=-1000&&Date.now()-t<AUX_STALE;}
   function acceptAux(payload,packet){
     if(packet?.retain||!auxReady)return;
-    let d;try{d=JSON.parse(payload.toString());}catch(e){auxParseErrors++;if(auxParseErrors===1)log('AUX JSON 파싱 오류');return;}
+    let d;try{d=JSON.parse(payload.toString());}catch(e){return;}
     if(!d||!d.imu||!d.thermal)return;
-    auxRxCount++;if(auxRxCount===1||auxRxCount%5===0)log('AUX 수신 '+auxRxCount+'회 · AMG q4='+(Array.isArray(d.thermal.q4)?d.thermal.q4.length:0));
     const i=d.imu,t=d.thermal;
     if(i.status==='UNKNOWN')imuLast=null;
     else if(i.status==='OK'&&validAuxTime(i.sample_ms)&&[i.roll,i.pitch,i.yaw].every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=360)&&(!imuLast||i.sample_ms>imuLast.sample_ms))imuLast={...i,received:performance.now()};
     if(t.status==='UNKNOWN')thermalLast=null;
-    else if(t.status==='OK'&&validAuxTime(t.sample_ms)&&Array.isArray(t.q4)&&t.q4.length===64&&t.q4.every(v=>Number.isInteger(v)&&v>=-80&&v<=400)&&(!thermalLast||t.sample_ms>thermalLast.sample_ms))thermalLast={...t,received:performance.now()};
+    else if(t.status==='OK'&&validAuxTime(t.sample_ms)&&Array.isArray(t.q4)&&t.q4.length===64&&t.q4.every(v=>Number.isInteger(v)&&v>=-80&&v<=400)&&(!thermalLast||t.sample_ms>thermalLast.sample_ms))thermalLast={...t,bed:d.bed||null,received:performance.now()};
     if(typeof d.heat_hold==='boolean'&&validAuxTime(d.packet_ms)&&d.packet_ms>heatPacketMs){
       const was=heatHoldKnown;heatHoldKnown=d.heat_hold;heatMetaAt=performance.now();heatPacketMs=d.packet_ms;
       if(d.heat_hold){
@@ -968,9 +984,9 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
 
   function resetDistance(){distanceReady=false;distanceSubFailed=false;distanceLast=null;}
   const DDMS_BASE_CM=57, DDMS_WARN_CM=65, DDMS_STOP_CM=110;
-  const GUARD_RULES={F:['DDMS','FDMS'],L:['DDMS','FDMS','LDMS'],R:['DDMS','FDMS','RDMS'],SL:['DDMS','FDMS','LDMS','RDMS'],SR:['DDMS','FDMS','LDMS','RDMS'],B:['DDMS']};
+  const GUARD_RULES={F:['DDMS','FDMS'],L:['DDMS','FDMS','LDMS'],R:['DDMS','FDMS','RDMS'],BL:['DDMS','LDMS'],BR:['DDMS','RDMS'],B:['DDMS']};
   const distanceBlocked=(n,v)=>n==='DDMS'?v>=DDMS_STOP_CM:v<=(n==='FDMS'?20:15);
-  const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',SL:'제자리 좌',SR:'제자리 우',B:'후진'};
+  const GUARD_LABELS={F:'전진',L:'좌회전',R:'우회전',BL:'후방 좌회전',BR:'후방 우회전',B:'후진'};
   function guardReason(cmd){
     const heat=thermalGate();if(heat)return heat;
     if(!connected||!distanceReady||!distanceLast||distanceLast.guard!==2||Math.max(performance.now()-distanceLast.received,Date.now()-distanceLast.sample)>=DIST_STALE)return '7-E 센서 데이터 대기/만료 또는 버전 불일치';
@@ -1003,7 +1019,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   }
   function acceptDistance(payload,packet){
     if(packet?.retain||!distanceReady)return;
-    let d;try{d=JSON.parse(payload.toString());}catch(e){distanceParseErrors++;if(distanceParseErrors===1)log('DIST JSON 파싱 오류');return;}
+    let d;try{d=JSON.parse(payload.toString());}catch(e){return;}
     if(!d||!Number.isSafeInteger(d.scan)||d.scan<1||!Number.isSafeInteger(d.sample_ms)||!d.status)return;
     const age=Date.now()-d.sample_ms;
     if(age>=DIST_STALE||age < -1000)return;
@@ -1015,19 +1031,19 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
       else {if(!DIST_ERRORS.includes(st)||v!==null)return;values[n]=null;}
       status[n]=st;
     }
-    distanceLast={values,status,scan:d.scan,sample:d.sample_ms,received:performance.now(),guard:d.obstacle_guard};distanceRxCount++;if(distanceRxCount===1||distanceRxCount%10===0)log('DIST 수신 '+distanceRxCount+'회 · scan '+d.scan);render();
+    distanceLast={values,status,scan:d.scan,sample:d.sample_ms,received:performance.now(),guard:d.obstacle_guard};render();
   }
-  let session='', seq=0, unlocked=false, armed=false, active=null, action=null, lastIdleAck=0, nextDriveAt=0;
+  let session='', seq=0, unlocked=false, armed=false, active=null, action=null, lastIdleAck=0, nextDriveAt=0, supervisedTimer=null, supervisedCmd='';
   const WEB_ACK_LIMIT=1500, IDLE_ACK_LIMIT=2500, STOP_DWELL=300;
   const sent=new Map();
   const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
-  const pwm={F:[255,255],B:[-153,-153],L:[35,255],R:[255,35],SL:[-153,153],SR:[153,-153]};
+  const pwm={F:[255,255],B:[-153,-153],L:[179,255],R:[255,179],BL:[-179,-255],BR:[-255,-179]};
   const ready=()=>connected&&ackReady&&!!client?.connected;
   const actualButtons=()=>Array.from(document.querySelectorAll('[data-real]'));
   function clearHold(){if(active){clearInterval(active.timer);active=null;}el('real-pwm').textContent='목표 PWM: 0 / 0 (정지 요청/미측정)';}
   function clearArm(){armed=false;lastIdleAck=0;}
   function clearAction(){if(action)clearTimeout(action.timer);action=null;}
-  function localLock(){clearHold();clearArm();clearAction();unlocked=false;nextDriveAt=0;}
+  function localLock(){if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';clearHold();clearArm();clearAction();unlocked=false;nextDriveAt=0;}
   function fail(label){log('오류: '+label);localLock();badge('mq-ack-state',label,'warn');el('real-state').textContent=label;render();}
 
   const stamp = t => new Date(t).toLocaleTimeString('ko-KR', {hour12:false});
@@ -1047,7 +1063,11 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     el('mq-stop').disabled=!ready();el('real-allstop').disabled=!ready();
     el('real-reset').disabled=!ready()||!!action||!!active||armed||unlocked||!!thermalGate();
     el('real-arm').disabled=!ready()||!unlocked||armed||!!action||!!active||!!thermalGate();
-    actualButtons().forEach(b=>{b.disabled=!ready()||!armed||!!action||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real)||(!active&&!!guardReason(b.dataset.real));b.title=guardReason(b.dataset.real)||(b.dataset.real==='B'?'DDMS 검사 적용 · 후방 장애물 센서 없음':'ESP에서 최신 센서값 재검사');b.classList.toggle('held',active?.cmd===b.dataset.real);});
+    actualButtons().forEach(b=>{b.disabled=!ready()||!armed||!!action||!!supervisedCmd||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real)||(!active&&!!guardReason(b.dataset.real));b.title=guardReason(b.dataset.real)||(b.dataset.real==='B'||b.dataset.real==='BL'||b.dataset.real==='BR'?'DDMS 검사 적용 · 후방 장애물 센서 없음':'ESP에서 최신 센서값 재검사');b.classList.toggle('held',active?.cmd===b.dataset.real);});
+    el('real-bed-calibrate').disabled=!ready()||!armed||!!active||!!supervisedCmd||!!action||el('real-bed-load').checked;
+    el('real-bed-level').disabled=!ready()||!armed||!!active||!!supervisedCmd||!!action||!el('real-bed-load').checked;
+    el('real-waypoint-start').disabled=!ready()||!armed||!!active||!!supervisedCmd||!!action||!last||last.status!=='VALID'||!last.fix||Date.now()-last.sample_ms>=GPS_FIX_STALE;
+    renderBedLevelState();
     el('real-state').textContent=active?`주행 요청 중: ${active.cmd} · 버튼 유지 중`:action?`${action.cmd} ACK 대기`:armed?(performance.now()<nextDriveAt?'정지 후 방향 전환 대기':'주행 허가됨 · 방향 버튼을 누르세요'):unlocked?'정지 요청 상태 · 다시 ARM':'잠금 / 잠금 해제 필요';
     const age=last?performance.now()-last.mono:Infinity;
     const fresh=!!last&&connected&&subscribed&&age<staleMs;
@@ -1114,9 +1134,9 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     last={...d,at,mono:performance.now(),initialAge:d.fix?Math.max(0,at-d.sample_ms,d.age_ms):0};count++;
     log(`RX rbm/gps · ${d.status}${d.fix?` · ${d.lat}, ${d.lon}`:''}`);render();
   }
-  function send(cmd,track=false){
+  function send(cmd,track=false,extra={}){
     if(!ready())return false;
-    const id=hex(), payload={protocol:2,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now()};
+    const id=hex(), payload={protocol:2,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now(),...extra};
     const item={cmd,at:performance.now(),seq:payload.seq};sent.set(id,item);
     for(const [k,v] of sent)if(performance.now()-v.at>5000)sent.delete(k);
     if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){fail('ACK 시간 초과 · 실행 미확인');emergency();}},2500)};}
@@ -1126,12 +1146,14 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
     render();return true;
   }
   function stop(reason='OTHER'){
+    if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';
     const elapsed=active?Math.round(performance.now()-active.at):0;
     const detail=`STOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
     log(detail);el('real-stop-debug').textContent=detail;
     clearHold();clearAction();if(ready()){if(!send('STOP',true))emergency('STOP_SEND_FAILED');}else{localLock();render();}
   }
   function emergency(reason='SAFETY'){
+    if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';
     const elapsed=active?Math.round(performance.now()-active.at):0;
     const detail=`ALLSTOP 원인: ${reason} / 버튼 유지: ${elapsed}ms`;
     log(detail);el('real-stop-debug').textContent=detail;
@@ -1213,6 +1235,75 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
       });
     }catch(e){if(ticket!==generation)return;disconnect('연결 실패: '+e.message);}
   }
+  function renderBedLevelState(){
+    const bed=thermalLast?.bed||null;
+    const state=bed?`영점 ${bed.level_calibrated?'설정 완료':'미설정'} · 상태 ${bed.state||'-'} · R ${bed.r_mm??'-'}mm / P ${bed.p_mm??'-'}mm`:'ESP32 베드 보정 상태 수신 대기';
+    el('real-bed-cal-state').textContent=state+(el('real-bed-load').checked?' · 수납물 탑재 선택':' · 무부하 선택');
+  }
+  function refreshWaypointDestination(){
+    const select=el('real-waypoint-destination'),old=select.value;
+    const eligible=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+    select.replaceChildren();
+    eligible.forEach(p=>{const i=points.findIndex(x=>x.id===p.id);select.add(new Option(`${i+1}번 · ${p.name}`,p.id));});
+    if(eligible.some(p=>p.id===old))select.value=old;
+    if(!eligible.length)el('real-route-state').textContent='GPS 위도/경도가 등록된 Waypoint가 없습니다. 관리자에서 각 경유지의 GPS를 저장하세요.';
+  }
+  window.refreshHardwareWaypointDestination=refreshWaypointDestination;
+  const gpsMeters=(a,b)=>{
+    const rad=x=>x*Math.PI/180, dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+    const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+    return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+  };
+  function buildHardwareWaypointRoute(destinationId){
+    if(!last||last.status!=='VALID'||!last.fix||Date.now()-last.sample_ms>=GPS_FIX_STALE)return {error:'RBM GPS Fix가 최신 상태가 아닙니다.'};
+    const dest=points.find(p=>p.id===destinationId);
+    if(!dest||!Number.isFinite(dest.lat)||!Number.isFinite(dest.lon))return {error:'목적지 Waypoint에 GPS 위도/경도가 등록되지 않았습니다.'};
+    const candidates=[];
+    for(const start of points){
+      if(!Number.isFinite(start.lat)||!Number.isFinite(start.lon))continue;
+      const path=shortestPath(start.id,destinationId);
+      if(!path||!path.length||path.length>10)continue;
+      if(path.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)))continue;
+      let routeMeters=gpsMeters({lat:last.lat,lon:last.lon},start);
+      for(let i=1;i<path.length;i++)routeMeters+=gpsMeters(path[i-1],path[i]);
+      candidates.push({path,score:routeMeters,startGap:gpsMeters({lat:last.lat,lon:last.lon},start)});
+    }
+    if(!candidates.length)return {error:'현재 목적지까지 연결된 GPS Waypoint 경로가 없습니다. 연결망과 모든 경유지 GPS 좌표를 확인하세요.'};
+    candidates.sort((a,b)=>a.score-b.score);
+    const best=candidates[0];
+    if(best.startGap>100)return {error:`RBM GPS와 가장 가까운 경로 시작점이 ${best.startGap.toFixed(1)}m 떨어져 있습니다. GPS 좌표를 확인하세요.`};
+    return {route:best.path.map(p=>[Number(p.lat),Number(p.lon)]),path:best.path,startGap:best.startGap};
+  }
+  function startSupervised(cmd,extra={}){
+    if(!ready()||!unlocked||!armed||active||action||supervisedCmd||document.hidden)return;
+    supervisedCmd=cmd;
+    if(!send(cmd,true,extra)){supervisedCmd='';emergency(cmd+'_SEND_FAILED');return;}
+    supervisedTimer=setInterval(()=>{
+      if(!supervisedCmd)return;
+      if(!ready()||document.hidden){stop('SUPERVISED_LINK_LOST');return;}
+      if(!send(cmd,false,extra)){emergency(cmd+'_RENEW_FAILED');return;}
+    },250);
+    render();
+  }
+  function startWaypointAuto(){
+    const destinationId=el('real-waypoint-destination').value;
+    const plan=buildHardwareWaypointRoute(destinationId);
+    if(plan.error){el('real-route-state').textContent=plan.error;return;}
+    const heading=Number(el('real-heading-deg').value);
+    if(!Number.isFinite(heading)||heading<0||heading>=360){el('real-route-state').textContent='차량 전방 방위각을 0~359.9°로 입력하세요.';return;}
+    const routeText=plan.path.map(p=>p.name).join(' → ');
+    el('real-route-state').textContent=`실제 경로 준비 · ${routeText} · 시작점 거리 ${plan.startGap.toFixed(1)}m`;
+    startSupervised('AUTO',{route:plan.route,load_present:el('real-bed-load').checked,heading_deg:heading});
+  }
+  function startBedCalibration(){
+    if(el('real-bed-load').checked){el('real-bed-cal-state').textContent='초기 설정은 무부하 상태에서만 실행할 수 있습니다.';return;}
+    if(!confirm('베드에 사람이나 수납물이 없고, 두 액추에이터가 중간 스트로크 부근인지 확인했나요? 확인하면 MPU Roll/Pitch를 0°로 맞추는 보정이 시작됩니다.'))return;
+    startSupervised('CAL_LEVEL',{load_present:false});
+  }
+  function startBedLevel(){
+    if(!el('real-bed-load').checked){el('real-bed-cal-state').textContent='수평 추종을 시작하려면 수납물 탑재를 체크하세요.';return;}
+    startSupervised('LEVEL',{load_present:true});
+  }
   function startPress(b,e){
     if(!ready()||!unlocked||!armed||action||active||performance.now()<nextDriveAt||document.hidden||(e.pointerType==='mouse'&&e.button!==0))return;
     if(guardReason(b.dataset.real))return;
@@ -1238,7 +1329,13 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   window.addEventListener('pointerup',e=>{if(active?.pointer===e.pointerId)stop('WINDOW_POINTERUP');});
   window.addEventListener('blur',()=>{if(active||armed||action)emergency('WINDOW_BLUR');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||armed||action))emergency('VISIBILITY_HIDDEN');});
-  el('real-reset').addEventListener('click',()=>{if(ready()&&!action&&!active&&!armed){unlocked=false;send('RESETSTOP',true);}});
+  el('real-bed-calibrate').addEventListener('click',startBedCalibration);
+  el('real-bed-level').addEventListener('click',startBedLevel);
+  el('real-waypoint-start').addEventListener('click',startWaypointAuto);
+  el('real-bed-load').addEventListener('change',render);
+  el('real-waypoint-destination').addEventListener('change',()=>{el('real-route-state').textContent='목적지 변경 · 실제 경로 시작 전 GPS/연결망을 다시 확인합니다.';});
+  refreshWaypointDestination();
+  el('real-reset').addEventListener('click',()=>{if(ready()&&!action&&!active&&!supervisedCmd&&!armed){unlocked=false;send('RESETSTOP',true);}});
   el('real-arm').addEventListener('click',()=>{if(ready()&&unlocked&&!armed&&!active&&!action)send('ARM',true);});
   el('real-allstop').addEventListener('click',()=>emergency('ALLSTOP_BUTTON'));
   el('mq-connect').addEventListener('click',connect);
@@ -1248,7 +1345,7 @@ initManualPanels();renderAll();resetBed();requestAnimationFrame(loop);
   el('mq-clear').addEventListener('click',()=>{logs=[];el('mq-log').textContent='아직 기록 없음';});
   window.addEventListener('pagehide',()=>{if(client||pending)disconnect('페이지 종료');});
   // 기존 시뮬레이션 화면으로 이동하면 실제 MQTT 세션을 종료한다.
-  const observer=new MutationObserver(()=>{if(!el('mqtt-test').classList.contains('active')&&(client||pending))disconnect('통신 테스트 화면 종료');});
+  const observer=new MutationObserver(()=>{if(!el('mqtt-test').classList.contains('active')&&(client||pending)){if(supervisedCmd||active)emergency('CONTROL_PAGE_EXIT');disconnect('통신 테스트 화면 종료');}});
   observer.observe(el('mqtt-test'),{attributes:true,attributeFilter:['class']});
   // Idle leases never cause motion. Do not renew while a STOP/ARM ACK is pending.
   setInterval(()=>{
