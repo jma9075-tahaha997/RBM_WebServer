@@ -71,10 +71,11 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel stack" id="guide-real-banner" hidden><h2>실제 길안내</h2><p id="guide-real-target" class="details"></p><p class="hint">MQTT 연결 → 무부하 수평 보정 → 출발점/방위각 확인 → 경로 미리보기 → ARM → 실제 주행 시작. 휴대폰 GPS는 차량 주행에 사용하지 않습니다.</p></div>
   <div class="panel" style="position:sticky;top:0;z-index:9" id="real-guide-status-panel"><p id="real-guide-status" class="small" role="status">실제 주행 대기</p><button type="button" class="danger" id="real-guide-stop" disabled>실제 주행 전체 정지 (ALL STOP)</button></div>
   <div class="panel"><h2>실제 ESP32 연결 테스트</h2><p class="hint">길안내에서 선택한 목적지까지 실제 RBM을 제어하는 화면입니다. 긴급 구조는 아직 시뮬레이션입니다. 최초에는 바퀴를 띄우고 신호와 방향을 확인한 후, 통제된 평지에서 무부하 저속 시험을 진행하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">비밀번호는 파일이나 브라우저 저장소에 저장하지 않습니다.</p></div>
+  <div class="panel stack" id="operator-call-panel"><h2>외부 이용객 호출 수신</h2><p class="hint">호출 수신은 모터 명령이 아닙니다. 호출을 승인한 후 기존 자동운전 안전 확인, 수평 보정, 방위각 입력, ARM 및 시작 버튼이 필요합니다. 한 번에 한 건만 처리합니다.</p><p id="operator-call-status" class="details" role="status">MQTT 연결 후 호출 대기</p><div class="twocol"><button id="operator-call-accept" type="button" class="primary" disabled>호출 승인 / 경로 준비</button><button id="operator-call-reject" type="button" class="secondary" disabled>호출 거절 / 준비 취소</button></div></div>
   <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>위성 수: <strong id="mq-sat">-</strong></div><div>HDOP: <strong id="mq-hdop">-</strong></div><div>고도: <strong id="mq-alt">-</strong></div><div>속도: <strong id="mq-speed">-</strong></div><div>NMEA 바이트: <strong id="mq-gps-chars">-</strong></div><div>체크섬 정상 / 오류: <strong id="mq-gps-checksum">-</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">NEO-6M 실측 GPS · 약 2초 간격 전송(제어 우선). Fix가 없거나 오래된 좌표는 표시하지 않습니다.</p><div id="mq-rbm-map" class="map" style="margin-top:10px"><img id="mq-rbm-photo" alt="RBM 사진 지도" src="./RBM_Project_Map.png"><svg id="mq-rbm-overlay" viewBox="0 0 1248 1248" preserveAspectRatio="none"></svg></div><p class="hint" id="mq-rbm-map-note">실측 GPS와 지도 보정 대기</p></div>
-  <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">이 화면에서는 이용객 위치를 서버로 송신하지 않습니다.</p></div>
+  <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">일반 길안내에서는 이용객 위치를 서버로 송신하지 않습니다. 별도 호출 버튼으로 동의한 경우에만 전송합니다.</p></div>
   <div class="panel stack" id="real-control">
-    <div class="row"><h2>실제 RBM 운전 제어</h2><span class="mq-state" data-tone="ok" id="rbm-ui-build">UI V6.0 · 실제 길안내</span></div>
+    <div class="row"><h2>실제 RBM 운전 제어</h2><span class="mq-state" data-tone="ok" id="rbm-ui-build">UI V6.1 · 실제 길안내 + RBM 호출</span></div>
     <p class="hint">수동운전과 자동운전은 별도 모드로 분리되어 있습니다. 두 모드는 동시에 작동하지 않으며, 모드 전환 시 기존 구동 명령이 정지되어 있어야 합니다. 물리적 전원 차단 수단을 준비하고, 최초 시험은 차체를 고정하고 바퀴를 띄운 상태에서 진행하세요.</p>
     <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-mode-safe" type="checkbox" style="width:auto"> 차량 정지, 바퀴·베드 주변 안전 및 비상 전원 차단 수단 확인 (모드 선택 즉시 수평 보정)</label>
     <div class="twocol" id="real-mode-select"><button type="button" class="primary" id="real-manual-mode" disabled>수동운전 모드</button><button type="button" class="secondary" id="real-auto-mode" disabled>자동운전 모드</button></div>
@@ -218,7 +219,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
 </section>
 <section id="guide" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>등산로 길안내</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
-  <div class="panel"><h2>주차장 Waypoint 지도</h2><div id="guide-map" class="map"></div><p class="hint">지도 또는 목록에서 실제 GPS가 등록된 목적지를 선택하세요. 실제 주행 경로는 다음 화면에서 RBM GPS와 등록된 연결망을 기준으로 계산합니다. 휴대폰 위치는 표시용입니다.</p><div id="route-text" class="details">목적지를 선택하세요.</div></div>
+  <div class="panel"><h2>주차장 Waypoint 지도</h2><div id="guide-map" class="map"></div><p class="hint">지도 또는 목록에서 실제 GPS가 등록된 목적지를 선택하세요. 실제 주행 경로는 다음 화면에서 RBM GPS와 등록된 연결망을 기준으로 계산합니다. 휴대폰 위치는 일반 길안내에서는 표시용이며, 아래 호출 기능에서만 동의 후 운전자에게 전송합니다.</p><div id="route-text" class="details">목적지를 선택하세요.</div></div>
   <details id="destination-picker" class="panel destination-picker">
     <summary><span class="destination-heading">목적지 선택</span><span id="destination-summary">선택 안 됨</span><svg class="destination-chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="chevron-down" d="M5 7.5 10 12.5 15 7.5"/><path class="chevron-up" d="M5 12.5 10 7.5 15 12.5"/></svg></summary>
     <div id="destination-list"></div>
@@ -233,7 +234,14 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <p id="gps-result" class="gps-state" role="status">GPS 수신 전</p>
   <p id="gps-calibration" class="hint">지도 보정 상태 확인 중…</p>
 </div>
-  <div class="bottom"><button class="primary" onclick="startGuide()">실제 길안내 준비</button></div>
+  <div class="panel stack" id="caller-panel">
+  <h2>RBM 내 위치로 호출</h2><p class="hint">현재 휴대폰 위치를 한 번 전송합니다. RBM은 등록된 등산로 Waypoint 중 가장 가까운 안전한 합류점으로 이동하며, 운전자가 승인하고 주행을 시작해야 합니다. 합류점까지 직접 이동해야 할 수 있습니다. 긴급 구조용이 아닙니다.</p>
+  <label for="call-user">호출 전용 계정</label><input id="call-user" autocomplete="username" value="rbm_caller" maxlength="40">
+  <label for="call-password">호출 전용 비밀번호</label><input id="call-password" type="password" autocomplete="current-password" placeholder="호출 전용 MQTT 비밀번호">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input id="call-consent" type="checkbox" style="width:auto"> 내 현재 GPS 좌표를 RBM 운전자에게 전송하는 데 동의합니다.</label>
+  <button type="button" class="primary" id="call-send">내 위치로 RBM 호출</button><p id="call-status" class="details" role="status" aria-live="polite">호출 대기</p><p class="hint">응답 확인을 위해 이 화면을 열어 두세요. 호출 후 이동하면 기존 좌표가 갱신되지 않습니다. 상태가 끊기면 실제 정지 여부는 확인할 수 없습니다.</p>
+</div>
+<div class="bottom"><button class="primary" onclick="startGuide()">실제 길안내 준비</button></div>
 </section>
 <section id="navigation" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>길안내 진행</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
@@ -1176,6 +1184,102 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   let jogRequest='',jogAck=false,jogAt=0,jogNotice='',jogHold=null,jogLastAck=0,levelAckAt=0;
   let navPlan=null, navRun='', navAckAt=0, navCurrentIndex=0, guideDestination='';
   const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  // Calls are isolated from the drive topic. No caller packet can arm or move the robot.
+  const CALL_REQ='rbm/call/request/', CALL_STATUS='rbm/call/status/';
+  const CALL_TTL=120000, CALL_MAX_ACCURACY=10, CALL_MAX_GAP=10;
+  const validCaller=u=>typeof u==='string'&&/^rbm_caller(?:_[A-Za-z0-9_-]{1,28})?$/.test(u);
+  const validCallId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+  let callSub=false, incomingCall=null, acceptedCall=null, callSeen=new Map(), callNotice='';
+  let callerClient=null, callerRun=0, callerTimer=null, callerBusy=false;
+  const callText=(text)=>{el('call-status').textContent=text;};
+  function closeCaller(){callerRun++;clearTimeout(callerTimer);callerTimer=null;const c=callerClient;callerClient=null;callerBusy=false;el('call-send').disabled=false;if(c){try{c.end(true);}catch(e){}}}
+  function finishCaller(text){callText(text);closeCaller();}
+  function callStatusTopic(r){return CALL_STATUS+r.user+'/'+r.id;}
+  function operatorReply(r,state,detail={}){
+    if(!r||!client?.connected||!callSub)return;
+    try{client.publish(callStatusTopic(r),JSON.stringify({v:1,id:r.id,state,at:Date.now(),...detail}),{qos:1,retain:false},err=>{if(err){callNotice='호출 응답 송신 실패 · 이용객에게 별도 연락 필요';}});}catch(e){callNotice='호출 응답 송신 실패';}
+  }
+  function finishOperatorCall(state,reason){
+    const r=acceptedCall||incomingCall;if(!r)return;
+    operatorReply(r,state,{reason,waypoint:r.target?.name||''});
+    callNotice=state==='arrived'?'합류 Waypoint 도착 판정 · 실제 정지 및 이용객 합류 확인 필요':state+' · '+reason;
+    acceptedCall=null;incomingCall=null;navPlan=null;el('real-route-safe').checked=false;
+  }
+  function expireCalls(){
+    const r=acceptedCall||incomingCall;
+    if(r&&!r.started&&Date.now()>=r.expires)finishOperatorCall('expired','호출 유효시간 120초 초과 · 다시 호출 필요');
+    for(const [id,t] of callSeen)if(Date.now()-t>600000)callSeen.delete(id);
+  }
+  function renderCalls(){
+    expireCalls();const r=acceptedCall||incomingCall;
+    el('operator-call-status').textContent=r?`${acceptedCall?(r.started?'호출 합류점 주행 중':'승인됨 · 주행 준비 필요'):'새 호출 · 승인 대기'} | GPS ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · 추정 오차 ±${Math.ceil(r.accuracy)}m${r.target?' · 합류점 '+r.target.name+' (호출 위치에서 '+r.gap.toFixed(1)+'m)':''}${r.started?'':' · 유효 '+Math.max(0,Math.ceil((r.expires-Date.now())/1000))+'초'}${r.issue?' · '+r.issue:''}`:(callNotice||(!connected?'MQTT 연결 후 호출 대기':callSub?'외부 호출 수신 대기':'호출 토픽 구독 실패/대기 · EMQX 권한 확인'));
+    const busy=!!active||!!action||!!supervisedCmd||armed;
+    el('operator-call-accept').disabled=!incomingCall||!callSub||!ready()||!navGpsOK()||busy;
+    el('operator-call-reject').disabled=!r||!!r.started||busy;
+  }
+  function acceptCallPacket(topic,payload,packet){
+    if(!callSub||packet?.retain||payload.length>2048)return;
+    const user=topic.slice(CALL_REQ.length);if(!validCaller(user))return;
+    let d;try{d=JSON.parse(payload.toString());}catch(e){return;}
+    if(!d||d.v!==1||!validCallId(d.id)||!Number.isSafeInteger(d.at)||!Number.isSafeInteger(d.fix_at)||!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||!Number.isFinite(d.accuracy)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||d.accuracy<0||d.accuracy>CALL_MAX_ACCURACY)return;
+    const now=Date.now();if(now-d.at>=CALL_TTL||d.at-now>1000||d.at-d.fix_at>15000||d.fix_at-d.at>1000)return;
+    expireCalls();const key=user+'/'+d.id;if(callSeen.has(key))return;if(callSeen.size>=256)return;callSeen.set(key,now);
+    const r={user,id:d.id,lat:d.lat,lon:d.lon,accuracy:d.accuracy,expires:d.at+CALL_TTL,started:false};
+    if(incomingCall||acceptedCall||supervisedCmd==='AUTO'||active){operatorReply(r,'rejected',{reason:'RBM이 다른 호출 또는 주행을 처리 중'});return;}
+    incomingCall=r;callNotice='';operatorReply(r,'received');render();
+  }
+  function acceptIncomingCall(){
+    expireCalls();const r=incomingCall;if(!r||!ready()||!callSub||!navGpsOK()||active||action||supervisedCmd||armed)return;
+    const eligible=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180);
+    const nearest=(pos)=>eligible.map(p=>({p,gap:gpsMeters(pos,p)})).sort((a,b)=>a.gap-b.gap)[0];
+    const target=nearest(r),origin=nearest(last);
+    if(!target||target.gap>CALL_MAX_GAP){finishOperatorCall('rejected','등록된 Waypoint 10m 이내에 호출 위치가 없음');render();return;}
+    if(!origin||origin.gap>5){r.issue='실제 RBM을 출발 Waypoint 5m 이내로 이동 후 다시 승인하세요.';render();return;}
+    r.target={...target.p};r.gap=target.gap;
+    if(origin.p.id===target.p.id){finishOperatorCall('rejected','RBM이 이미 해당 합류점 근처에 있습니다. 운전자가 현장에서 합류를 확인하세요.');render();return;}
+    const plan=buildHardwareWaypointRoute(origin.p.id,target.p.id);
+    if(plan.error){finishOperatorCall('rejected',plan.error);render();return;}
+    incomingCall=null;acceptedCall=r;window.openRealGuide(target.p.id);el('real-waypoint-origin').value=origin.p.id;previewWaypoint();
+    operatorReply(r,'accepted',{waypoint:r.target.name,gap:Math.round(r.gap)});render();
+  }
+  async function sendCallerRequest(){
+    if(callerBusy||page!=='guide')return;
+    const user=el('call-user').value.trim(),password=el('call-password').value;
+    if(!validCaller(user)||!password||!el('call-consent').checked){callText('호출 전용 계정, 비밀번호와 GPS 전송 동의를 확인하세요.');return;}
+    const env=gpsEnvironmentError();if(env){callText(env);return;}
+    callerBusy=true;el('call-send').disabled=true;const run=++callerRun;const id=hex();
+    el('call-password').value='';callText('현재 위치 수신 중 · 권한 요청을 허용하세요.');
+    const current=()=>run===callerRun&&page==='guide';
+    try{
+      const p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:25000,maximumAge:0}));
+      if(!current())return;
+      const c=p.coords, now=Date.now();if(![c.latitude,c.longitude,c.accuracy,p.timestamp].every(Number.isFinite)||Math.abs(c.latitude)>90||Math.abs(c.longitude)>180||c.accuracy<0||c.accuracy>CALL_MAX_ACCURACY||now-p.timestamp>15000||p.timestamp-now>1000){finishCaller('호출 불가: 최신 GPS와 추정 오차 10m 이하가 필요합니다. 실외에서 다시 시도하세요.');return;}
+      callText('위치 수신 완료 · 호출 서버 연결 중');
+      const mqtt=await loadLibrary();if(!current())return;
+      const req={v:1,id,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,fix_at:p.timestamp,at:0};
+      const cl=mqtt.connect(endpoint,{clientId:'rbm_call_'+id,username:user,password,protocolVersion:4,clean:true,keepalive:30,connectTimeout:12000,reconnectPeriod:0,queueQoSZero:false,resubscribe:false});callerClient=cl;
+      const live=()=>current()&&callerClient===cl;
+      const wait=(ms,text)=>{clearTimeout(callerTimer);callerTimer=setTimeout(()=>{if(live())finishCaller(text);},ms);};
+      const statusTopic=CALL_STATUS+user+'/'+id;let sentCall=false;
+      wait(15000,'호출 서버 연결/구독 시간 초과 · 전송 확인 불가');
+      cl.on('connect',()=>{if(!live())return;cl.subscribe(statusTopic,{qos:1},(err,granted)=>{
+        if(!live())return;if(err||!granted?.some(g=>g.topic===statusTopic&&g.qos<128)){finishCaller('호출 응답 구독 권한 없음 · 관리자 문의');return;}
+        req.at=Date.now();if(req.at-req.fix_at>15000){finishCaller('서버 연결 중 GPS가 오래되었습니다. 다시 호출하세요.');return;}
+        sentCall=true;callText('호출 송신 중 · 운전자 응답 대기');
+        wait(CALL_TTL+5000,'호출 응답 시간 초과 · 차량 상태는 확인할 수 없습니다. 운전자에게 문의하세요.');
+        cl.publish(CALL_REQ+user,JSON.stringify(req),{qos:1,retain:false},err=>{if(live()&&err)finishCaller('호출 송신 오류 · 실제 접수 여부 미확인');});
+      });});
+      cl.on('message',(topic,payload,packet)=>{if(!live()||!sentCall||topic!==statusTopic||packet?.retain)return;let d;try{d=JSON.parse(payload.toString());}catch(e){return;}if(d?.v!==1||d.id!==id||!Number.isSafeInteger(d.at)||d.at<req.at-1000||Date.now()-d.at>15000||d.at-Date.now()>1000)return;
+        const wp=typeof d.waypoint==='string'?d.waypoint:'';
+        if(d.state==='received')callText('운전자 화면에 접수됨 · 승인 대기');
+        else if(d.state==='accepted')callText(`호출 승인 · 합류점 ${wp} (호출 GPS에서 약 ${d.gap}m) · 운전자 주행 준비 중`);
+        else if(d.state==='enroute'){callText('RBM 경로 추종 승인 · 합류점 '+wp+' · 현장에서 안전하게 대기하세요.');wait(75000,'주행 상태 수신 시간 초과 · 실제 정지/도착 여부 미확인');}
+        else if(d.state==='arrived')finishCaller('RBM 합류점 '+wp+' 도착 판정 · 차량 정지와 실제 합류는 현장에서 확인하세요.');
+        else if(['rejected','stopped','expired'].includes(d.state))finishCaller('호출 종료 · '+(d.reason||d.state)+' · 차량 상태는 운전자에게 확인하세요.');
+      });
+      cl.on('error',()=>{if(live())finishCaller('호출 서버 인증 또는 연결 오류 · 접수 여부 미확인');});cl.on('close',()=>{if(live())finishCaller('호출 연결 끊김 · 실제 주행/정지 여부 미확인');});
+    }catch(e){if(current())finishCaller(e?.code?gpsErrorText(e):'호출 실패 · '+String(e?.message||e));}
+  }
   const pwm={F:[255,255],B:[-160,-160],L:[120,255],R:[255,120],PL:[-120,120],PR:[120,-120],BL:[-120,-255],BR:[-255,-120]};
   const ready=()=>connected&&ackReady&&!!client?.connected;
   const modeSelected=()=>controlMode==='manual'||controlMode==='auto';
@@ -1185,7 +1289,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   function clearHold(){if(active){clearInterval(active.timer);active=null;}el('real-pwm').textContent='목표 PWM: 0 / 0 (정지 요청/미측정)';}
   function clearArm(){armed=false;lastIdleAck=0;}
   function clearAction(){if(action)clearTimeout(action.timer);action=null;}
-  function localLock(){clearJogHold();jogRequest='';jogAck=false;jogAt=0;if(supervisedCmd==='AUTO'){el('real-nav-progress').textContent='주행 종료 / 잠금 · 다시 모드 선택 필요';}el('real-route-safe').checked=false;navRun='';levelInitRequest='';confirmedLevelId='';el('real-mode-safe').checked=false;if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';clearHold();clearArm();clearAction();unlocked=false;controlMode='none';nextDriveAt=0;}
+  function localLock(){if(acceptedCall)finishOperatorCall('stopped','운전 제어 종료 또는 통신 이상 · 실제 정지 확인 필요');clearJogHold();jogRequest='';jogAck=false;jogAt=0;if(supervisedCmd==='AUTO'){el('real-nav-progress').textContent='주행 종료 / 잠금 · 다시 모드 선택 필요';}el('real-route-safe').checked=false;navRun='';levelInitRequest='';confirmedLevelId='';el('real-mode-safe').checked=false;if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';clearHold();clearArm();clearAction();unlocked=false;controlMode='none';nextDriveAt=0;}
   function fail(label){log('오류: '+label);if(controlMode==='manual'){clearHold();clearArm();clearAction();unlocked=false;}else localLock();badge('mq-ack-state',label,'warn');el('real-state').textContent=label;render();}
 
   const stamp = t => new Date(t).toLocaleTimeString('ko-KR', {hour12:false});
@@ -1198,7 +1302,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const n=el(id); n.textContent=label; n.dataset.tone=type;
   }
   function render() {
-    renderDistance();renderGuard();renderAux();
+    renderDistance();renderGuard();renderAux();renderCalls();
     el('mq-connect').disabled = pending || !!client;
     el('mq-disconnect').disabled = !pending && !client;
     el('mq-password').disabled = pending || !!client;
@@ -1232,12 +1336,13 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     renderNavMarker();
     for(const id of ['real-waypoint-origin','real-waypoint-destination','real-heading-deg','real-waypoint-preview','real-route-safe'])el(id).disabled=navBusy;
     el('real-waypoint-nearest').disabled=navBusy||!gpsOK;
+    if(acceptedCall)el('real-waypoint-destination').disabled=true;
     const startBlock=navStartBlock();
     el('real-nav-block').textContent=supervisedCmd==='AUTO'?'실제 경로 추종 중':startBlock||'주행 준비 완료 · 시작 버튼을 눌러 주세요.';
     el('real-waypoint-start').disabled=!!startBlock;
     el('real-guide-stop').disabled=!ready();
     const dest=points.find(p=>p.id===el('real-waypoint-destination').value);
-    el('guide-real-target').textContent='목적지: '+(dest?.name||'선택 필요');
+    el('guide-real-target').textContent=(acceptedCall?'호출 합류점: ':'목적지: ')+(dest?.name||'선택 필요');
     el('real-guide-status').textContent=(supervisedCmd==='AUTO'?'실제 길안내 진행 중 · ':'실제 길안내 상태 · ')+el('real-nav-progress').textContent+(supervisedCmd==='AUTO'?' · '+el('real-nav-metrics').textContent:'');
     el('auto-stop').disabled=!ready()||!isAuto||(!supervisedCmd&&!armed);
     renderBedLevelState();
@@ -1278,7 +1383,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     }).catch(e=>{libPromise=null;throw e;});
     return libPromise;
   }
-  function resetAckConnection(){modeNotice='';resetDistance();resetAux();ackReady=false;localLock();sent.clear();session='';seq=0;}
+  function resetAckConnection(){if(incomingCall){incomingCall=null;callNotice='호출 대기 중 연결 종료 · 이용객 재호출 필요';}callSub=false;modeNotice='';resetDistance();resetAux();ackReady=false;localLock();sent.clear();session='';seq=0;}
   function disconnect(message='사용자 연결 해제'){
     if(ready()){if(supervisedCmd==='BED_JOG')endJog('DISCONNECT');if(controlMode==='manual'){send('STOP');clearHold();}else emergency();}
     generation++; const old=client; client=null;pending=false;connected=false;subscribed=false;resetAckConnection();
@@ -1355,7 +1460,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(d.source==='ESP32'&&d.status==='fault'){
       if(supervisedCmd==='BED_JOG'){jogNotice='직접 조정 오류 · '+d.reason;emergency('JOG_FAULT');return;}
       const navWasActive=supervisedCmd==='AUTO';
-      if(navWasActive){const done=d.reason==='WAYPOINT_COMPLETE';localLock();el('real-nav-progress').textContent=done?'목적지 도달 · 전체 정지 요청 및 잠금':'Waypoint 안전 정지 · '+d.reason;el('real-route-state').textContent=el('real-nav-progress').textContent;modeNotice=el('real-nav-progress').textContent;}
+      if(navWasActive){const done=d.reason==='WAYPOINT_COMPLETE';if(acceptedCall)finishOperatorCall(done?'arrived':'stopped',d.reason);localLock();el('real-nav-progress').textContent=done?'목적지 도달 · 전체 정지 요청 및 잠금':'Waypoint 안전 정지 · '+d.reason;el('real-route-state').textContent=el('real-nav-progress').textContent;modeNotice=el('real-nav-progress').textContent;}
 
       if(d.manual_mode===true){if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}supervisedCmd='';confirmedLevelId='';clearHold();clearArm();clearAction();unlocked=false;controlMode='manual';nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);}
       else localLock();
@@ -1383,6 +1488,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(d.source==='ESP32'&&d.status==='received'&&item){
       if(item.cmd==='AUTO'&&supervisedCmd==='AUTO'&&d.nav_run===navRun&&['NAV_ACCEPTED','NAV_KEEP'].includes(d.reason)){
         navAckAt=performance.now();if(action?.cmd==='AUTO')clearAction();
+        if(acceptedCall&&acceptedCall.started&&!acceptedCall.reported){acceptedCall.reported=true;operatorReply(acceptedCall,'enroute',{waypoint:acceptedCall.target.name});}
         const idx=Number(d.wp_index), n=Number(d.wp_count), p=navPlan?.path?.[idx];navCurrentIndex=idx;
         el('real-nav-progress').textContent=`${Math.min(idx+1,n)}/${n} · ${p?.name||'경로'} · ${d.auto_state} · 완료 ${idx}/${n}`;
         el('real-nav-metrics').textContent=`목표 거리 ${Number.isFinite(d.wp_distance_m)&&d.wp_distance_m>=0?d.wp_distance_m.toFixed(1)+'m':'—'} · 방위각 ${Number(d.wp_bearing_deg||0).toFixed(1)}° · 오차 ${Number(d.heading_error_deg||0).toFixed(1)}° · 확인 ${d.wp_confirm||0}/3`;
@@ -1443,6 +1549,9 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
           ackReady=!err&&Array.isArray(granted)&&granted.some(g=>g.topic==='rbm/ack'&&g.qos<128);
           note(subscribed&&ackReady?'GPS / ACK 구독 완료 · ESP32 데이터 대기':'GPS 또는 ACK 구독 실패 · Authorization의 rbm_web 권한 확인');log(subscribed?'SUB rbm/gps 성공':'SUB rbm/gps 실패');log(ackReady?'SUB rbm/ack 성공':'SUB rbm/ack 실패');render();
         });
+        c.subscribe(CALL_REQ+'+',{qos:1},(err,granted)=>{
+          if(!current()||!c.connected)return;callSub=!err&&Array.isArray(granted)&&granted.some(g=>g.topic===CALL_REQ+'+'&&g.qos<128);callNotice=callSub?'':'호출 수신 권한 실패 · EMQX Authorization 확인';render();
+        });
         // Separate subscription: telemetry permission failure cannot disable drive ACK.
         c.subscribe(DIST_TOPIC,{qos:0},(err,granted)=>{
           if(!current()||!c.connected)return;
@@ -1456,7 +1565,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
           auxSubFailed=!auxReady;log(auxReady?'SUB rbm/sensor/aux 성공':'SUB rbm/sensor/aux 실패 · Authorization 확인');renderAux();
         });
       });
-      c.on('message',(topic,payload,packet)=>{if(!current()||!connected)return;if(topic==='rbm/gps')acceptGPS(payload,packet);else if(topic==='rbm/ack')acceptAck(payload,packet);else if(topic===DIST_TOPIC)acceptDistance(payload,packet);else if(topic===AUX_TOPIC)acceptAux(payload,packet);});
+      c.on('message',(topic,payload,packet)=>{if(!current()||!connected)return;if(topic==='rbm/gps')acceptGPS(payload,packet);else if(topic==='rbm/ack')acceptAck(payload,packet);else if(topic===DIST_TOPIC)acceptDistance(payload,packet);else if(topic===AUX_TOPIC)acceptAux(payload,packet);else if(topic.startsWith(CALL_REQ))acceptCallPacket(topic,payload,packet);});
       c.on('reconnect',()=>{if(!current())return;connected=false;subscribed=false;resetAckConnection();badge('mq-broker-state','재연결 중','warn');note('15초 간격으로 재연결을 시도합니다.');render();});
       c.on('close',()=>{if(!current())return;connected=false;subscribed=false;resetAckConnection();badge('mq-broker-state','연결 끊김','warn');render();});
       c.on('error',err=>{
@@ -1506,7 +1615,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     el('real-route-state').textContent='목적지 선택 완료 · 실제 RBM GPS로 출발점을 확인하세요.';
     el('real-nav-progress').textContent='실제 길안내 준비 중';el('real-nav-metrics').textContent='목표 거리 — · 방위각 — · 확인 0/3';drawMap('real-nav-map');render();
   };
-  window.clearRealGuide=()=>{guideDestination='';el('guide-real-banner').hidden=true;};
+  window.clearRealGuide=()=>{if(acceptedCall&&!acceptedCall.started)finishOperatorCall('stopped','운전자가 호출 경로를 해제함');guideDestination='';el('guide-real-banner').hidden=true;};
   const gpsMeters=(a,b)=>{
     const rad=x=>x*Math.PI/180, dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
     const raw=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
@@ -1541,6 +1650,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     render();
   }
   function navStartBlock(){
+    if(acceptedCall&&(!callSub||Date.now()>=acceptedCall.expires||el('real-waypoint-destination').value!==acceptedCall.target.id))return '호출 만료 또는 목적지 불일치 · 다시 승인 필요';
     if(!ready())return 'MQTT 연결 필요';
     if(controlMode!=='auto'||!unlocked)return '자동운전 모드 / 잠금 해제 필요';
     if(active||action||supervisedCmd)return '다른 제어 명령 진행 중';
@@ -1600,7 +1710,9 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const raw=el('real-heading-deg').value.trim(),heading=Number(raw);
     if(!raw||!Number.isFinite(heading)||heading<0||heading>=360){el('real-route-state').textContent='실제 차량 전방 방위각을 입력하세요 (0~359.9°).';return;}
     navRun=hex();navCurrentIndex=0;navAckAt=performance.now();el('real-nav-progress').textContent='ESP32 경로 승인 대기';
+    if(acceptedCall)acceptedCall.started=true;
     startSupervised('AUTO',{route:plan.route,nav_run:navRun,load_present:el('real-bed-load').checked,heading_deg:heading});
+    if(acceptedCall&&supervisedCmd!=='AUTO')finishOperatorCall('stopped','주행 시작 실패');
   }
   function beginModeLeveling(){
     if(!ready()||!modeSelected())return;
@@ -1706,6 +1818,9 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   window.addEventListener('pointerup',e=>{if(active?.pointer===e.pointerId)stop('WINDOW_POINTERUP');});
   window.addEventListener('blur',()=>{if(active||armed||action||supervisedCmd)stopForContext('WINDOW_BLUR');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||armed||action||supervisedCmd))stopForContext('VISIBILITY_HIDDEN');});
+  el('call-send').addEventListener('click',sendCallerRequest);
+  el('operator-call-accept').addEventListener('click',acceptIncomingCall);
+  el('operator-call-reject').addEventListener('click',()=>{if((incomingCall||acceptedCall)&&!active&&!action&&!supervisedCmd&&!armed){finishOperatorCall('rejected','운전자가 호출을 거절 또는 취소함');render();}});
   el('real-bed-level-init').addEventListener('click',startBedInitialLevel);
   el('real-bed-level').addEventListener('click',startBedLevel);
   el('real-bed-level-stop').addEventListener('click',()=>stopLevel('LEVEL_STOP_BUTTON'));
@@ -1730,7 +1845,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   el('mq-disconnect').addEventListener('click',()=>disconnect());
   el('mq-stop').addEventListener('click',()=>stop('STOP_BUTTON'));
   el('mq-clear').addEventListener('click',()=>{logs=[];el('mq-log').textContent='아직 기록 없음';});
-  window.addEventListener('pagehide',()=>{if(client||pending)disconnect('페이지 종료');});
+  window.addEventListener('pagehide',()=>{closeCaller();if(client||pending)disconnect('페이지 종료');});
+  new MutationObserver(()=>{if(page!=='guide'&&callerBusy){finishCaller('호출 화면 종료 · 접수/주행 상태는 운전자에게 확인하세요.');}}).observe(el('guide'),{attributes:true,attributeFilter:['class']});
   // 기존 시뮬레이션 화면으로 이동하면 실제 MQTT 세션을 종료한다.
   const observer=new MutationObserver(()=>{if(!el('mqtt-test').classList.contains('active')&&(client||pending)){if(supervisedCmd||active)stopForContext('CONTROL_PAGE_EXIT');disconnect('통신 테스트 화면 종료');}});
   observer.observe(el('mqtt-test'),{attributes:true,attributeFilter:['class']});
