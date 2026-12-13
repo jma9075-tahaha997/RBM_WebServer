@@ -84,30 +84,18 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
     </div>
 
     <div class="panel stack" id="real-bed-controls" hidden style="border:1px solid #c6d9c8">
-      <h3 style="margin:0">리니어 액추에이터 · 베드 자세 제어</h3>
+      <h3 style="margin:0">리니어 액추에이터 · IMU 자동 수평 제어</h3>
       <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-bed-load" type="checkbox" style="width:auto"> 베드에 요구조자 / 수납물이 탑재되어 있음</label>
+      <p class="small" id="real-posture-state" role="status">운전모드 선택 후 자동으로 수평 보정을 시작합니다.</p>
       <div class="dist-grid">
-        <div class="dist-item"><b>RCLA 현재 추정 위치</b><strong id="real-r-current">UNKNOWN</strong><small>0~150 mm · 시간 기반 추정</small></div>
-        <div class="dist-item"><b>PCLA 현재 추정 위치</b><strong id="real-p-current">UNKNOWN</strong><small>0~150 mm · 시간 기반 추정</small></div>
+        <div class="dist-item"><b>현재 Roll</b><strong id="real-r-current">—</strong><small>목표 0° · 허용 오차 ±0.5°</small></div>
+        <div class="dist-item"><b>현재 Pitch</b><strong id="real-p-current">—</strong><small>목표 0° · 허용 오차 ±0.5°</small></div>
       </div>
-      <p class="small" id="real-posture-state" role="status">위치 기준 등록 대기 · MPU 데이터 대기</p>
-      <h4 style="margin:8px 0 0">1. 실제 현재 위치 등록</h4>
-      <div class="twocol">
-        <div><label for="real-r-reference">RCLA 실제 위치 (mm)</label><input id="real-r-reference" type="number" min="0" max="150" step="1" inputmode="numeric" placeholder="실측값 입력"><button type="button" class="secondary" id="real-r-save" disabled>RCLA 기준 위치 저장</button></div>
-        <div><label for="real-p-reference">PCLA 실제 위치 (mm)</label><input id="real-p-reference" type="number" min="0" max="150" step="1" inputmode="numeric" placeholder="실측값 입력"><button type="button" class="secondary" id="real-p-save" disabled>PCLA 기준 위치 저장</button></div>
-      </div>
-      <h4 style="margin:8px 0 0">2. 개별 액추에이터 위치 조종</h4>
-      <div class="twocol">
-        <div><label for="real-r-target">RCLA 목표 위치 (mm)</label><input id="real-r-target" type="number" min="0" max="150" step="1" inputmode="numeric" placeholder="0~150"><button type="button" class="primary" id="real-r-move" disabled>RCLA 목표 위치로 이동</button></div>
-        <div><label for="real-p-target">PCLA 목표 위치 (mm)</label><input id="real-p-target" type="number" min="0" max="150" step="1" inputmode="numeric" placeholder="0~150"><button type="button" class="primary" id="real-p-move" disabled>PCLA 목표 위치로 이동</button></div>
-      </div>
-      <button type="button" class="danger" id="real-actuator-stop" disabled>액추에이터 이동 정지</button>
-      <h4 style="margin:8px 0 0">3. IMU 자세 제어</h4>
-      <button type="button" class="secondary" id="real-bed-level-init" disabled>초기 수평 맞춤 · Roll / Pitch 0.0°</button>
-      <button type="button" class="primary" id="real-bed-level" disabled>수평 자동 추종 시작 (탑재 상태)</button>
+      <button type="button" class="secondary" id="real-bed-level-init" disabled>수평 0° 자동 보정 다시 실행</button>
+      <button type="button" class="primary" id="real-bed-level" disabled>탑재 상태 수평 자동 추종 시작</button>
       <button type="button" class="danger" id="real-bed-level-stop" disabled>수평 제어 정지</button>
-      <p class="small" id="real-bed-cal-state">기준 위치 UNKNOWN · MPU 수신 대기</p>
-      <p class="hint">ESP32 재부팅 후 액추에이터 위치는 UNKNOWN입니다. 실제 스트로크를 측정한 뒤 각 기준 위치를 저장하세요. 75mm는 실제 액추에이터가 75mm에 있을 때만 입력해야 합니다. 두 기준 위치 등록 후, 무부하 상태에서 '초기 수평 맞춤'을 실행하면 MPU Roll/Pitch가 0.0°에 가까워지도록 0.2초 간격으로 폐루프 보정합니다. 탑재 후에는 수평 자동 추종을 시작하세요. 자세 제어는 바퀴 ARM/LOCK, GPS 및 초음파 주행 인터록과 독립이지만 MPU 최신성, 0~150mm 스트로크 제한, 통신 감시 및 ALLSTOP은 유지됩니다. 액추에이터 위치는 실제 위치센서가 아닌 이동시간 기반 추정값입니다.</p>
+      <p class="small" id="real-bed-cal-state">액추에이터 위치 저장 불필요 · MPU 수신 대기</p>
+      <p class="hint">수동운전 또는 자동운전 모드를 선택하면 리니어 액추에이터가 자동으로 작동하여 Roll/Pitch가 각각 0°(허용 오차 ±0.5°)에 들어올 때까지 0.2초 간격으로 폐루프 보정합니다. 수평 보정이 완료되기 전에는 바퀴 주행과 자동운전 ARM이 허용되지 않습니다. 액추에이터 절대 위치는 저장하거나 추정하지 않으며, 액추에이터 자체의 0~150mm 보호회로를 최종 이동 한계로 사용합니다. IMU 데이터 이상, 통신 끊김, ALLSTOP 시 액추에이터를 정지합니다.</p>
     </div>
 
     <div id="auto-mode-panel" class="stack mode-panel" hidden>
@@ -208,7 +196,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
     <p class="hint">단방향 연결은 출발 → 도착 방향으로만 이동합니다. 경로가 없는 목적지는 주행할 수 없습니다.</p>
   </div>
   <div class="panel"><h2>Waypoint 목록 (번호는 표시용)</h2><div id="admin-list"></div><p class="hint">▲▼는 번호만 바꾸며, 주행 경로는 연결망과 최단 경로 계산으로 결정됩니다.</p></div>
-  <div class="panel"><h2>배경 사진</h2><p class="hint">같은 폴더의 RBM_Project_Map.png를 자동 사용해. 이미지가 안 보이면 아래에서 직접 선택할 수 있어.</p><input id="image-file" type="file" accept="image/*"></div>
+  <div class="panel"><h2>배경 사진</h2><p class="hint">같은 폴더의 ./RBM_Project_Map.png를 자동 사용해. 이미지가 안 보이면 아래에서 직접 선택할 수 있어.</p><input id="image-file" type="file" accept="image/*"></div>
 </section>
 <section id="guide" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>등산로 길안내</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
@@ -980,7 +968,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const b=d.bed;
     if(b&&validAuxTime(b.sample_ms)&&typeof b.imu_status==='string'&&typeof b.position_known==='boolean'&&
        Number.isInteger(b.r_mm)&&b.r_mm>=-1&&b.r_mm<=150&&Number.isInteger(b.p_mm)&&b.p_mm>=-1&&b.p_mm<=150&&
-       typeof b.tracking==='boolean'&&typeof b.initial_level==='boolean'&&typeof b.moving==='boolean'&&typeof b.state==='string'&&
+       typeof b.tracking==='boolean'&&typeof b.initial_level==='boolean'&&typeof b.moving==='boolean'&&typeof b.level_ready==='boolean'&&typeof b.state==='string'&&
        (!bedLast||b.sample_ms>=bedLast.sample_ms))bedLast={...b,received:performance.now()};
     if(typeof d.heat_hold==='boolean'&&validAuxTime(d.packet_ms)&&d.packet_ms>heatPacketMs){
       const was=heatHoldKnown;heatHoldKnown=d.heat_hold;heatMetaAt=performance.now();heatPacketMs=d.packet_ms;
@@ -998,7 +986,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
       }else{heatAlertSeen=false;heatReview="";}
     }
     renderAux();renderBedLevelState();
-    if(bedLast&&supervisedCmd==='LEVEL_INIT'&&!bedLast.tracking&&bedLast.state==='INITIAL_LEVEL_DONE'){
+    if(bedLast&&supervisedCmd==='LEVEL_INIT'&&!bedLast.tracking&&bedLast.state==='INITIAL_LEVEL_DONE'&&bedLast.level_ready){
       if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}
       supervisedCmd='';log('초기 수평 맞춤 완료 · Roll/Pitch 목표 범위 도달');badge('mq-esp-state','초기 수평 완료','ok');if(armed&&ready())send('IDLE');
     }else if(bedLast&&supervisedCmd==='LEVEL_INIT'&&!bedLast.tracking&&!bedLast.moving&&
@@ -1095,9 +1083,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const pwm={F:[255,255],B:[-153,-153],L:[179,255],R:[255,179],BL:[-179,-255],BR:[-255,-179]};
   const ready=()=>connected&&ackReady&&!!client?.connected;
   const modeSelected=()=>controlMode==='manual'||controlMode==='auto';
-  const validMmInput=id=>{const raw=el(id).value.trim();if(!/^\d{1,3}$/.test(raw))return false;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<=150;};
   const bedTelemetryFresh=()=>!!bedLast&&validAuxTime(bedLast.sample_ms)&&performance.now()-bedLast.received<1000;
-  const bedPositionKnown=()=>bedTelemetryFresh()&&bedLast.position_known===true&&bedLast.r_mm>=0&&bedLast.p_mm>=0;
+  const bedLevelReady=()=>bedTelemetryFresh()&&bedLast.level_ready===true;
   const actualButtons=()=>Array.from(document.querySelectorAll('[data-real]'));
   function clearHold(){if(active){clearInterval(active.timer);active=null;}el('real-pwm').textContent='목표 PWM: 0 / 0 (정지 요청/미측정)';}
   function clearArm(){armed=false;lastIdleAck=0;}
@@ -1123,24 +1110,19 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     el('manual-mode-panel').hidden=!isManual;el('auto-mode-panel').hidden=!isAuto;el('real-bed-controls').hidden=!(isManual||isAuto);
     el('real-manual-mode').disabled=!ready()||!!action||!!active||!!supervisedCmd||isManual;
     el('real-auto-mode').disabled=!ready()||!!action||!!active||!!supervisedCmd||isAuto;
-    el('real-mode-state').textContent=isManual?'수동운전 활성 · 방향 버튼을 누르는 동안만 구동':isAuto?'자동운전 모드 · 자동 제어를 시작할 수 있습니다.':controlMode==='manual_pending'?'수동운전 모드 전환 중…':controlMode==='auto_pending'?'자동운전 모드 전환 중…':'MQTT 연결 후 운전 모드를 선택하세요.';
+    el('real-mode-state').textContent=isManual?(bedLevelReady()?'수동운전 활성 · 수평 보정 완료':'수동운전 모드 · 수평 보정 중 / 완료 전 주행 잠금'):isAuto?(bedLevelReady()?'자동운전 모드 · 수평 보정 완료':'자동운전 모드 · 수평 보정 중 / 완료 전 ARM 잠금'):controlMode==='manual_pending'?'수동운전 모드 전환 중…':controlMode==='auto_pending'?'자동운전 모드 전환 중…':'MQTT 연결 후 운전 모드를 선택하세요.';
     el('mq-stop').disabled=!ready()||!isManual||!!action;
     el('auto-stop').disabled=!ready()||!isAuto||(!supervisedCmd&&!armed)||!!action;
     el('real-allstop').disabled=!ready();
     el('real-reset').disabled=!ready()||!isAuto||!!action||!!active||armed||!!thermalGate();
-    el('real-arm').disabled=!ready()||!isAuto||!unlocked||armed||!!action||!!active||!!thermalGate();
-    actualButtons().forEach(b=>{const blocksDrive=!!supervisedCmd&&!['LEVEL','LEVEL_INIT'].includes(supervisedCmd);b.disabled=!ready()||!isManual||!!action||blocksDrive||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real);b.title=b.dataset.real==='B'||b.dataset.real==='BL'||b.dataset.real==='BR'?'후방 장애물 센서 없음 · 운전자가 직접 확인':'누르는 동안만 구동';b.classList.toggle('held',active?.cmd===b.dataset.real);});
+    el('real-arm').disabled=!ready()||!isAuto||!unlocked||!bedLevelReady()||armed||!!action||!!active||!!thermalGate();
+    actualButtons().forEach(b=>{const blocksDrive=!!supervisedCmd;b.disabled=!ready()||!isManual||!bedLevelReady()||!!action||blocksDrive||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real);b.title=b.dataset.real==='B'||b.dataset.real==='BL'||b.dataset.real==='BR'?'후방 장애물 센서 없음 · 운전자가 직접 확인':'누르는 동안만 구동';b.classList.toggle('held',active?.cmd===b.dataset.real);});
     const postureActive=supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT';
     const actuatorBusy=!!bedLast&&bedTelemetryFresh()&&bedLast.moving;
     const bedIdle=!active&&!action&&!supervisedCmd&&!actuatorBusy;
-    el('real-r-save').disabled=!ready()||!modeSelected()||!bedIdle||!validMmInput('real-r-reference');
-    el('real-p-save').disabled=!ready()||!modeSelected()||!bedIdle||!validMmInput('real-p-reference');
-    el('real-r-move').disabled=!ready()||!modeSelected()||!bedIdle||!bedPositionKnown()||!validMmInput('real-r-target');
-    el('real-p-move').disabled=!ready()||!modeSelected()||!bedIdle||!bedPositionKnown()||!validMmInput('real-p-target');
     const imuFresh=!!imuLast&&validAuxTime(imuLast.sample_ms)&&performance.now()-imuLast.received<800;
-    el('real-actuator-stop').disabled=!ready()||!modeSelected()||!!action||!bedTelemetryFresh()||!bedLast.moving||bedLast.state==='AUTO_LEVELING';
-    el('real-bed-level-init').disabled=!ready()||!modeSelected()||!bedIdle||!bedPositionKnown()||!imuFresh||el('real-bed-load').checked;
-    el('real-bed-level').disabled=!ready()||!modeSelected()||!bedIdle||!bedPositionKnown()||!imuFresh||!el('real-bed-load').checked;
+    el('real-bed-level-init').disabled=!ready()||!modeSelected()||!bedIdle||!imuFresh;
+    el('real-bed-level').disabled=!ready()||!modeSelected()||!bedIdle||!bedLevelReady()||!imuFresh||!el('real-bed-load').checked;
     el('real-bed-level-stop').disabled=!ready()||!postureActive||!!action;
     el('real-waypoint-start').disabled=!ready()||!isAuto||!armed||!!active||!!supervisedCmd||!!action||!last||last.status!=='VALID'||!last.fix||Date.now()-last.sample_ms>=GPS_FIX_STALE;
     renderBedLevelState();
@@ -1215,10 +1197,10 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const id=hex(), payload={protocol:2,command:cmd,request_id:id,session,seq:++seq,issued_ms:Date.now(),...extra};
     const item={cmd,at:performance.now(),seq:payload.seq};sent.set(id,item);
     for(const [k,v] of sent)if(performance.now()-v.at>5000)sent.delete(k);
-    if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';const wasSave=cmd==='SAVE_AXIS';const wasMove=cmd==='MOVE_AXIS';fail('ACK 시간 초과 · 실행 미확인');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasSave){}else if(wasMove)emergency('ACTUATOR_ACK_TIMEOUT');else if(wasManual){if(ready())send('STOP');}else emergency();}},2500)};}
+    if(track){clearAction();action={id,cmd,timer:setTimeout(()=>{if(action?.id===id){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';fail('ACK 시간 초과 · 실행 미확인');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasManual){if(ready())send('STOP');}else emergency();}},2500)};}
     if(cmd!=='IDLE'){el('mq-command-preview').textContent=JSON.stringify(payload);el('mq-tx').textContent=cmd+' 송신 요청 · 실행 미확인';
     log(`TX ${cmd} · seq=${payload.seq} · issued_ms=${payload.issued_ms}`);}
-    try{client.publish('rbm/cmd/drive',JSON.stringify(payload),{qos:0,retain:false},err=>{if(err){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';const wasSave=cmd==='SAVE_AXIS';const wasMove=cmd==='MOVE_AXIS';fail('송신 실패');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasSave){}else if(wasMove)emergency('ACTUATOR_SEND_FAILED');else if(wasManual){if(ready())send('STOP');}else emergency();}});}catch(e){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';const wasSave=cmd==='SAVE_AXIS';const wasMove=cmd==='MOVE_AXIS';fail('송신 실패');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasSave){}else if(wasMove)emergency('ACTUATOR_SEND_FAILED');else if(wasManual){if(ready())send('STOP');}else emergency();return false;}
+    try{client.publish('rbm/cmd/drive',JSON.stringify(payload),{qos:0,retain:false},err=>{if(err){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';fail('송신 실패');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasManual){if(ready())send('STOP');}else emergency();}});}catch(e){const wasLevel=['LEVEL','LEVEL_INIT','LEVEL_KEEP','LEVEL_STOP'].includes(cmd);const wasManual=controlMode==='manual';fail('송신 실패');if(wasLevel){if(ready())send('LEVEL_STOP');}else if(wasManual){if(ready())send('STOP');}else emergency();return false;}
     render();return true;
   }
   function stop(reason='OTHER'){
@@ -1263,7 +1245,6 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
         if(supervisedTimer){clearInterval(supervisedTimer);supervisedTimer=null;}
         supervisedCmd='';clearAction();badge('mq-ack-state','수평제어 거부 · '+d.reason,'warn');if(armed&&ready())send('IDLE');render();return;
       }
-      if(['SAVE_AXIS','MOVE_AXIS'].includes(item?.cmd)){clearAction();badge('mq-ack-state','액추에이터 명령 거부 · '+d.reason,'warn');render();return;}
       if(item&&(action?.id===d.request_id||(active&&item.cmd===active.cmd&&item.at>=active.at)||(armed&&item.cmd==='IDLE'&&!active&&!action))){
         if(d.manual_mode===true||controlMode==='manual'){clearHold();clearAction();controlMode='manual';badge('mq-ack-state','거부 · '+d.reason,'warn');render();}
         else{fail('거부: '+d.reason);emergency();}
@@ -1274,17 +1255,15 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
       if(item.cmd==='IDLE'&&d.reason==='IDLE'){sent.delete(d.request_id);if(armed&&!active&&!action)lastIdleAck=performance.now();return;}
       if(item.cmd==='LEVEL'||item.cmd==='LEVEL_INIT'){if(action?.id===d.request_id){clearAction();supervisedCmd=item.cmd;}badge('mq-esp-state',item.cmd==='LEVEL_INIT'?'초기 수평 맞춤 승인':'수평제어 승인','ok');log('ESP32 자세 제어 승인 · 바퀴 안전잠금과 분리');render();return;}
       if(item.cmd==='LEVEL_STOP'){if(action?.id===d.request_id)clearAction();if(supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT')supervisedCmd='';badge('mq-esp-state','수평제어 정지 요청','ok');log('ESP32 수평제어 정지 요청');if(armed&&ready())send('IDLE');render();return;}
-      if(item.cmd==='SAVE_AXIS'){if(action?.id===d.request_id)clearAction();badge('mq-esp-state','액추에이터 기준 위치 저장','ok');log('ESP32 '+item.seq+' 기준 위치 저장');render();return;}
       if(item.cmd==='ACTUATOR_STOP'){if(action?.id===d.request_id)clearAction();badge('mq-esp-state','액추에이터 정지 요청','ok');log('액추에이터 이동 정지 요청');render();return;}
-      if(item.cmd==='MOVE_AXIS'&&d.reason==='POSITION_ALREADY_AT_TARGET'){clearAction();badge('mq-esp-state','이미 목표 위치','ok');render();return;}
       badge('mq-esp-state','수신 확인','ok');el('mq-esp-rtt').textContent=Math.round(performance.now()-item.at)+' ms';return;
     }
     if(d.source!=='UNO'||d.status!=='received'||d.reported_by!=='ESP32')return;
     if(item?.cmd==='IDLE'){sent.delete(d.request_id);if(own&&d.reason==='IDLE'&&d.armed===true&&!active&&!action&&armed)lastIdleAck=performance.now();return;}
     if(item){badge('mq-ack-state',d.reason+' · 실행 미검증','ok');el('mq-ack-rtt').textContent=Math.round(performance.now()-item.at)+' ms';log('UNO ACK '+item.cmd+' '+d.reason);sent.delete(d.request_id);}
     if(action?.id===d.request_id){const cmd=action.cmd;clearAction();
-      if(cmd==='MANUAL_MODE'&&d.reason==='MANUAL'&&own&&d.manual_mode===true){controlMode='manual';unlocked=false;clearArm();nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);}
-      else if(cmd==='RESETSTOP'&&d.reason==='RESET'&&own){controlMode='auto';unlocked=true;clearArm();}
+      if(cmd==='MANUAL_MODE'&&d.reason==='MANUAL'&&own&&d.manual_mode===true){controlMode='manual';unlocked=false;clearArm();nextDriveAt=performance.now()+STOP_DWELL;setTimeout(render,STOP_DWELL+10);beginModeLeveling();}
+      else if(cmd==='RESETSTOP'&&d.reason==='RESET'&&own){controlMode='auto';unlocked=true;clearArm();beginModeLeveling();}
       else if(cmd==='ARM'&&d.reason==='ARMED'&&own&&d.armed===true){controlMode='auto';armed=true;lastIdleAck=performance.now();send('IDLE');}
       else if(cmd==='STOP'){
         clearHold();
@@ -1347,11 +1326,11 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   }
   function renderBedLevelState(){
     const live=!!bedLast&&validAuxTime(bedLast.sample_ms)&&performance.now()-bedLast.received<1000;
-    const r=live&&bedLast.r_mm>=0?`${bedLast.r_mm} mm`:'UNKNOWN';
-    const p=live&&bedLast.p_mm>=0?`${bedLast.p_mm} mm`:'UNKNOWN';
-    el('real-r-current').textContent=r;el('real-p-current').textContent=p;
-    el('real-posture-state').textContent=live?`상태 ${bedLast.state} · 추종 ${bedLast.tracking?'ON':'OFF'} · 초기 맞춤 ${bedLast.initial_level?'진행 중':'아님'} · MPU ${bedLast.imu_status}`:'위치 / 자세 상태 수신 대기 또는 데이터 만료';
-    const state=live?`기준 위치 ${bedLast.position_known?'등록 완료':'미등록'} · ${bedLast.state} · Roll ${Number.isFinite(imuLast?.roll)?imuLast.roll.toFixed(1)+'°':'—'} / Pitch ${Number.isFinite(imuLast?.pitch)?imuLast.pitch.toFixed(1)+'°':'—'}`:'ESP32 베드 위치 및 보정 상태 수신 대기';
+    const imuLive=!!imuLast&&validAuxTime(imuLast.sample_ms)&&performance.now()-imuLast.received<800;
+    el('real-r-current').textContent=imuLive?imuLast.roll.toFixed(2)+'°':'—';
+    el('real-p-current').textContent=imuLive?imuLast.pitch.toFixed(2)+'°':'—';
+    el('real-posture-state').textContent=live?`상태 ${bedLast.state} · 수평 준비 ${bedLast.level_ready?'완료':'미완료'} · 추종 ${bedLast.tracking?'ON':'OFF'} · MPU ${bedLast.imu_status}`:'자세 / 보정 상태 수신 대기 또는 데이터 만료';
+    const state=live?`${bedLast.level_ready?'수평 보정 완료':'수평 보정 필요'} · ${bedLast.state} · Roll ${imuLive?imuLast.roll.toFixed(2)+'°':'—'} / Pitch ${imuLive?imuLast.pitch.toFixed(2)+'°':'—'}`:'ESP32 자세 보정 상태 수신 대기';
     el('real-bed-cal-state').textContent=state+(el('real-bed-load').checked?' · 수납물 탑재 선택':' · 무부하 선택');
   }
   function refreshWaypointDestination(){
@@ -1410,7 +1389,6 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   }
   function startWaypointAuto(){
     if(bedTelemetryFresh()&&bedLast.moving){el('real-route-state').textContent='리니어 액추에이터가 이동 중입니다. 이동 완료 후 자동주행을 시작하세요.';return;}
-    if(el('real-bed-load').checked&&!bedPositionKnown()){el('real-route-state').textContent='베드 수납물이 탑재된 자동주행은 RCLA/PCLA 기준 위치를 먼저 등록해야 합니다.';return;}
     const destinationId=el('real-waypoint-destination').value;
     const plan=buildHardwareWaypointRoute(destinationId);
     if(plan.error){el('real-route-state').textContent=plan.error;return;}
@@ -1420,44 +1398,35 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     el('real-route-state').textContent=`실제 경로 준비 · ${routeText} · 시작점 거리 ${plan.startGap.toFixed(1)}m`;
     startSupervised('AUTO',{route:plan.route,load_present:el('real-bed-load').checked,heading_deg:heading});
   }
+  function beginModeLeveling(){
+    if(!ready()||!modeSelected())return;
+    log('운전모드 선택 완료 · IMU Roll/Pitch 자동 수평 보정 시작');
+    startSupervised('LEVEL_INIT',{load_present:el('real-bed-load').checked});
+  }
   function enterManualMode(){
     if(!ready()||controlMode==='manual'||active||action||supervisedCmd)return;
+    if(!confirm('수동운전 모드 선택 후 리니어 액추에이터가 자동으로 움직여 Roll/Pitch를 0°로 보정합니다. 수평 보정이 끝날 때까지 바퀴 주행은 잠깁니다. 차체를 고정하고 진행할까요?'))return;
     controlMode='manual_pending';render();
     if(!send('MANUAL_MODE',true)){controlMode='none';render();}
   }
   function enterAutoMode(force=false){
     if(!ready()||(!force&&controlMode==='auto')||active||action||supervisedCmd||armed)return;
+    if(!confirm('자동운전 모드 선택 후 리니어 액추에이터가 자동으로 움직여 Roll/Pitch를 0°로 보정합니다. 수평 보정이 끝날 때까지 ARM과 주행은 잠깁니다. 차체를 고정하고 진행할까요?'))return;
     controlMode='auto_pending';render();
     if(!send('RESETSTOP',true)){controlMode='none';render();}
   }
   function stopForContext(reason){if(controlMode==='manual')stop(reason);else emergency(reason);}
   function startBedInitialLevel(){
-    if(el('real-bed-load').checked){el('real-bed-cal-state').textContent='초기 수평 맞춤은 무부하 상태에서만 실행할 수 있습니다.';return;}
-    if(!bedPositionKnown()){el('real-bed-cal-state').textContent='RCLA/PCLA 실제 위치를 먼저 각각 등록하세요.';return;}
-    if(!confirm('베드가 무부하이고 로봇의 바퀴가 정지했으며, RCLA/PCLA 기준 위치가 실제 측정값인지 확인했나요? 확인하면 Roll/Pitch가 0.0°에 가까워지도록 자동 보정합니다.'))return;
-    startSupervised('LEVEL_INIT',{load_present:false});
-  }
-  function saveAxisPosition(axis){
-    const input=axis==='R'?'real-r-reference':'real-p-reference';
-    if(!validMmInput(input)){alert('실제 스트로크 위치를 0~150mm 정수로 입력하세요.');return;}
-    const mm=Number(el(input).value);
-    if(!confirm(`${axis==='R'?'RCLA':'PCLA'}가 실제로 ${mm}mm 위치에 있는 것이 맞나요? 이 값은 이후 이동량 계산의 기준이 됩니다.`))return;
-    send('SAVE_AXIS',true,{axis,mm});
-  }
-  function moveAxis(axis){
-    if(!bedPositionKnown()){alert('먼저 RCLA와 PCLA의 실제 기준 위치를 각각 등록하세요.');return;}
-    const input=axis==='R'?'real-r-target':'real-p-target';
-    if(!validMmInput(input)){alert('목표 위치를 0~150mm 정수로 입력하세요.');return;}
-    const target_mm=Number(el(input).value);
-    if(!confirm(`${axis==='R'?'RCLA':'PCLA'}를 추정 위치 ${target_mm}mm까지 이동할까요? 이동 중에는 비상 정지 수단을 준비하세요.`))return;
-    send('MOVE_AXIS',true,{axis,target_mm});
+    if(!modeSelected()){el('real-bed-cal-state').textContent='먼저 수동운전 또는 자동운전 모드를 선택하세요.';return;}
+    if(!confirm('리니어 액추에이터가 IMU Roll/Pitch를 기준으로 자동 작동합니다. 차체와 베드 주변을 고정하고 보정 중에는 바퀴를 구동하지 마세요. 수평 보정을 다시 시작할까요?'))return;
+    startSupervised('LEVEL_INIT',{load_present:el('real-bed-load').checked});
   }
   function startBedLevel(){
     if(!el('real-bed-load').checked){el('real-bed-cal-state').textContent='수평 추종을 시작하려면 수납물 탑재를 체크하세요.';return;}
     startSupervised('LEVEL',{load_present:true});
   }
   function startPress(b,e){
-    if(!ready()||controlMode!=='manual'||action||active||(supervisedCmd&&!['LEVEL','LEVEL_INIT'].includes(supervisedCmd))||performance.now()<nextDriveAt||document.hidden||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(!ready()||controlMode!=='manual'||!bedLevelReady()||action||active||supervisedCmd||performance.now()<nextDriveAt||document.hidden||(e.pointerType==='mouse'&&e.button!==0))return;
     e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(err){return;}
     const cmd=b.dataset.real;
     active={cmd,pointer:e.pointerId,at:performance.now(),lastAck:performance.now(),timer:null};
@@ -1480,17 +1449,11 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   window.addEventListener('pointerup',e=>{if(active?.pointer===e.pointerId)stop('WINDOW_POINTERUP');});
   window.addEventListener('blur',()=>{if(active||armed||action)stopForContext('WINDOW_BLUR');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||armed||action))stopForContext('VISIBILITY_HIDDEN');});
-  el('real-r-save').addEventListener('click',()=>saveAxisPosition('R'));
-  el('real-p-save').addEventListener('click',()=>saveAxisPosition('P'));
-  el('real-r-move').addEventListener('click',()=>moveAxis('R'));
-  el('real-p-move').addEventListener('click',()=>moveAxis('P'));
-  el('real-actuator-stop').addEventListener('click',()=>{if(confirm('현재 진행 중인 리니어 액추에이터 이동을 정지할까요? 이동 중단된 축의 위치 기준은 UNKNOWN으로 바뀝니다.'))send('ACTUATOR_STOP',true);});
   el('real-bed-level-init').addEventListener('click',startBedInitialLevel);
   el('real-bed-level').addEventListener('click',startBedLevel);
   el('real-bed-level-stop').addEventListener('click',()=>stopLevel('LEVEL_STOP_BUTTON'));
   el('real-waypoint-start').addEventListener('click',startWaypointAuto);
   el('real-bed-load').addEventListener('change',render);
-  ['real-r-reference','real-p-reference','real-r-target','real-p-target'].forEach(id=>el(id).addEventListener('input',render));
   el('real-waypoint-destination').addEventListener('change',()=>{el('real-route-state').textContent='목적지 변경 · 실제 경로 시작 전 GPS/연결망을 다시 확인합니다.';});
   refreshWaypointDestination();
   el('real-manual-mode').addEventListener('click',enterManualMode);
