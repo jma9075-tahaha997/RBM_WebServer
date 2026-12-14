@@ -1023,9 +1023,10 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const library = 'https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js';
   const staleMs = 6000;
   const GPS_FIX_STALE=5000;
+  const GPS_RUN_GRACE_MS=2000, GPS_RUN_STOP_MS=3000;
   let mapKey="";
   let client = null, generation = 0, pending = false, connected = false, subscribed = false;
-  let last = null, count = 0, logs = [], libPromise = null;
+  let last = null, lastValidGPS = null, count = 0, logs = [], libPromise = null, navGpsGraceLogged = false;
   let ackReady=false;
   const DIST_TOPIC='rbm/sensor/distance', DIST_NAMES=['FDMS','LDMS','RDMS','DDMS'], DIST_STALE=2500;
   const DIST_ERRORS=['NO_ECHO','ECHO_HIGH','OUT_OF_RANGE','WAIT','TOO_CLOSE'];
@@ -1419,7 +1420,13 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(!d||d.simulated!==false||!['NO_DATA','NMEA_WAIT','NO_FIX','VALID','STALE'].includes(d.status)||
        !finite(d.packet_ms)||at-d.packet_ms>=staleMs||d.packet_ms-at>1000||typeof d.fix!=='boolean'||d.fix!==(d.status==='VALID')){log('GPS 실측 형식 / 패킷 시각 오류');return;}
     if(d.fix&&(!finite(d.lat)||!finite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||!finite(d.sample_ms)||!finite(d.age_ms)||d.age_ms<0||d.age_ms>=3000||d.sample_ms>d.packet_ms+1000||at-d.sample_ms>=GPS_FIX_STALE||d.sample_ms-at>1000)){log('GPS 좌표 / Fix 시각 오류');last=null;render();return;}
-    last={...d,at,mono:performance.now(),initialAge:d.fix?Math.max(0,at-d.sample_ms,d.age_ms):0};count++;
+    last={...d,at,mono:performance.now(),initialAge:d.fix?Math.max(0,at-d.sample_ms,d.age_ms):0};
+    // Keep the last quality-approved fix separately; transient NMEA_WAIT/NO_FIX
+    // packets must not erase the reference used by the active navigation grace timer.
+    if(d.fix&&finite(d.satellites)&&d.satellites>=4&&finite(d.hdop)&&d.hdop>0&&d.hdop<=3){
+      lastValidGPS={...last};
+    }
+    count++;
     log(`RX rbm/gps · ${d.status}${d.fix?` · ${d.lat}, ${d.lon}`:''}`);render();
   }
   function send(cmd,track=false,extra={}){
@@ -1606,7 +1613,12 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(pos&&pos.x>=0&&pos.x<=W&&pos.y>=0&&pos.y<=H)group.append(svg('circle',{cx:pos.x,cy:pos.y,r:12,fill:'#b45309',stroke:'#fff','stroke-width':3}),svg('text',{class:'gps-label',x:pos.x,y:pos.y-22},'RBM 실측'));
     overlay.append(group);
   }
+  function navGpsLastFixAgeMs(){
+    if(!lastValidGPS)return Infinity;
+    return Math.max(0,performance.now()-lastValidGPS.mono+lastValidGPS.initialAge,Date.now()-lastValidGPS.sample_ms);
+  }
   function navGpsOK(){
+    // Route start still requires a currently valid, quality-approved live fix.
     return !!last&&connected&&subscribed&&last.status==='VALID'&&last.fix&&performance.now()-last.mono<3000&&Date.now()-last.sample_ms<3000&&last.satellites>=4&&Number.isFinite(last.hdop)&&last.hdop>0&&last.hdop<=3;
   }
   function refreshWaypointDestination(){
@@ -1699,7 +1711,20 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     supervisedTimer=setInterval(()=>{
       if(!supervisedCmd)return;
       if(!ready()||document.hidden){stop('SUPERVISED_LINK_LOST');return;}
-      if(cmd==='AUTO'&&(performance.now()-navAckAt>2500||!navGpsOK())){emergency('NAV_ACK_OR_GPS_TIMEOUT');return;}
+      if(cmd==='AUTO'){
+        if(performance.now()-navAckAt>2500){emergency('NAV_ACK_TIMEOUT');return;}
+        const gpsAge=navGpsLastFixAgeMs();
+        if(gpsAge>=GPS_RUN_STOP_MS){emergency('NAV_GPS_FIX_LOST_3S');return;}
+        if(gpsAge>=GPS_RUN_GRACE_MS&&!navGpsGraceLogged){
+          navGpsGraceLogged=true;
+          log('GPS 일시 손실 2초 초과 · ESP32가 바퀴를 NAV_HOLD로 대기시킴 (3초 초과 시 ALLSTOP)');
+          el('real-route-state').textContent='GPS 신호 일시 저하 · 위치 복구 대기 중';
+        }else if(gpsAge<GPS_RUN_GRACE_MS&&navGpsGraceLogged){
+          navGpsGraceLogged=false;
+          log('GPS 위치 복구 · Waypoint 추종 재개');
+          el('real-route-state').textContent='GPS 복구 · Waypoint 추종 재개';
+        }
+      }
       if(postureOnly&&performance.now()-levelAckAt>3000){stopLevel('LEVEL_ACK_TIMEOUT');return;}
       if(!send(postureOnly?'LEVEL_KEEP':cmd,false,postureOnly?{...extra,level_run:levelInitRequest}:extra)){if(postureOnly)stopLevel(cmd+'_RENEW_FAILED');else emergency(cmd+'_RENEW_FAILED');return;}
     },250);
@@ -1721,7 +1746,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const gap=gpsMeters(last,plan.path[0]);if(gap>5){el('real-route-state').textContent=`출발점까지 ${gap.toFixed(1)}m · 수동으로 5m 이내 이동하세요.`;return;}
     const raw=el('real-heading-deg').value.trim(),heading=Number(raw);
     if(!raw||!Number.isFinite(heading)||heading<0||heading>=360){el('real-route-state').textContent='실제 차량 전방 방위각을 입력하세요 (0~359.9°).';return;}
-    navRun=hex();navCurrentIndex=0;navAckAt=performance.now();el('real-nav-progress').textContent='ESP32 경로 승인 대기';
+    navRun=hex();navCurrentIndex=0;navAckAt=performance.now();navGpsGraceLogged=false;el('real-nav-progress').textContent='ESP32 경로 승인 대기';
     if(acceptedCall)acceptedCall.started=true;
     startSupervised('AUTO',{route:plan.route,nav_run:navRun,load_present:el('real-bed-load').checked,heading_deg:heading});
     if(acceptedCall&&supervisedCmd!=='AUTO')finishOperatorCall('stopped','주행 시작 실패');
