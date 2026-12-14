@@ -68,7 +68,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
 </section>
 <section id="mqtt-test" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>RBM 실제 운전 제어</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
-  <div class="panel stack" id="guide-real-banner" hidden><h2>실제 길안내</h2><p id="guide-real-target" class="details"></p><p class="hint">MQTT 연결 → 무부하 수평 보정 → 출발점/방위각 확인 → 경로 미리보기 → ARM → 실제 주행 시작. 휴대폰 GPS는 차량 주행에 사용하지 않습니다.</p></div>
+  <div class="panel stack" id="guide-real-banner" hidden><h2>실제 길안내</h2><p id="guide-real-target" class="details"></p><p class="hint">선택한 목적지를 실제 차량 GPS 기준 경로에 연결합니다. 목적지를 설정하면 RBM GPS에서 가까운 출발 Waypoint와 등록 연결 경로를 자동으로 준비합니다. 이 단계에서는 모터가 움직이지 않습니다. 실제 주행은 자동운전 모드 선택, 안전 확인, ARM, 별도의 실제 주행 시작 버튼을 눌러야 합니다.</p></div>
   <div class="panel" style="position:sticky;top:0;z-index:9" id="real-guide-status-panel"><p id="real-guide-status" class="small" role="status">실제 주행 대기</p><button type="button" class="danger" id="real-guide-stop" disabled>실제 주행 전체 정지 (ALL STOP)</button></div>
   <div class="panel" id="mqtt-connect-panel"><h2>실제 ESP32 연결 · 자동 로그인</h2><p class="hint">길안내에서 선택한 목적지까지 실제 RBM을 제어하는 화면입니다. 긴급 구조 호출은 실제 휴대폰 GPS와 MQTT를 사용하며, 운전자 승인 후 실제 Waypoint 주행으로 진행합니다. 최초에는 바퀴를 띄우고 신호와 방향을 확인한 후, 통제된 평지에서 무부하 저속 시험을 진행하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">최초 1회 비밀번호 입력 후 현재 브라우저 탭(sessionStorage)에 보관하여 새로고침 시 자동 로그인합니다. 탭을 닫으면 세션 저장값이 사라집니다. 공용 기기에서는 사용하지 마세요.</p></div>
   <div class="panel stack" id="operator-call-panel"><h2>외부 이용객 호출 수신</h2><p class="hint">호출 수신은 모터 명령이 아닙니다. 무부하 상태에서는 수평 보정 없이 구조 요청 위치로 접근할 수 있습니다. 요구조자 탑승 후 복귀 주행은 탑승 상태 수평 보정 완료와 Roll/Pitch 각각 ±5° 이내 확인 후 진행합니다. 한 번에 한 건만 처리합니다.</p><p id="operator-call-status" class="details" role="status">MQTT 연결 후 호출 대기</p><div class="twocol"><button id="operator-call-accept" type="button" class="primary" disabled>호출 승인 / 경로 준비</button><button id="operator-call-reject" type="button" class="secondary" disabled>호출 거절 / 준비 취소</button></div></div>
@@ -119,7 +119,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
       <p class="small" id="guard-event" role="status">최근 자동운전 안전 정지: 없음</p>
       <div class="panel stack" id="real-waypoint-controls" style="border:1px solid #c6d9c8">
         <h3 style="margin:0">실제 GPS Waypoint 주행</h3>
-        <label for="real-waypoint-origin">출발 Waypoint (실제 차량이 위치한 지점)</label><select id="real-waypoint-origin"></select><button type="button" class="secondary" id="real-waypoint-nearest" disabled>RBM GPS에서 가장 가까운 출발점 찾기</button>
+        <label for="real-waypoint-origin">출발 Waypoint (실제 차량이 위치한 지점)</label><select id="real-waypoint-origin"></select><button type="button" class="secondary" id="real-waypoint-nearest" disabled>RBM GPS로 출발점 자동 선택 및 경로 준비</button>
         <label for="real-waypoint-destination">목적지 Waypoint</label><select id="real-waypoint-destination"></select>
         <label for="real-heading-deg">현재 차량 전방의 방위각 (도, 북=0° / 동=90°)</label><input id="real-heading-deg" type="number" min="0" max="359.9" step="0.1" placeholder="예: 90">
         <p class="small" id="real-route-state">RBM GPS Fix 및 GPS 좌표가 등록된 Waypoint 경로 대기</p>
@@ -130,7 +130,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
         <p id="real-nav-block" class="small" role="status">주행 조건 확인 대기</p><p id="real-nav-metrics" class="small">목표 거리 — · 방위각 — · 확인 0/3</p>
         <label><input type="checkbox" id="real-route-safe"> 출발 위치, 연결 경로, 차량 전방 방위각 및 장애물 안전을 직접 확인했습니다. 전방/좌/우 NO_ECHO와 400cm 초과 OUT_OF_RANGE는 미측정 상태임을 확인했습니다.</label>
         <button type="button" class="primary" id="real-waypoint-start" disabled>선택한 Waypoint까지 실제 주행 시작</button>
-        <p class="hint">실제 주행은 RBM NEO-6M GPS 좌표와 Waypoint에 저장된 위도/경도, 등록된 연결망을 사용합니다. 경로에 포함된 모든 Waypoint는 GPS 좌표가 있어야 합니다. 방위각은 차량 전방의 진북 기준 방향을 확인해 입력하세요. 공차 구조 접근에는 수평 보정이 필수 조건이 아닙니다. 출발점 5m 이내, 위성 4개 이상, HDOP 3 이하, 인접 지점 10m 이상 조건의 저속 감독 시험용입니다. FDMS/LDMS/RDMS의 최신 NO_ECHO 및 400cm 초과 OUT_OF_RANGE는 미측정으로 간주해 감독 주행을 허용하지만 장애물 없음의 증거가 아닙니다. ECHO_HIGH, WAIT, 데이터 만료 및 DDMS 미측정은 계속 정지 조건입니다. 자동 우회/후퇴 및 자동 제자리 회전은 비활성화되어 있습니다. 한 번 최대 60초이며, 탑승 상태에서는 Roll/Pitch 각각 ±5°를 초과하면 정지합니다. AMG 35°C 이상 또는 데이터 이상 시에도 정지합니다. 통제된 평지에서 직접 주변을 확인하며 시험하세요. 화면을 잠그거나 다른 앱으로 전환하면 주행이 중단됩니다.</p>
+        <p class="hint">목적지 준비 버튼은 GPS 출발점과 경로 미리보기까지만 수행하며 모터를 움직이지 않습니다. 실제 주행은 별도의 주행 시작 버튼을 누르고 모든 안전 조건을 통과해야 합니다. 실제 주행은 RBM NEO-6M GPS 좌표와 Waypoint에 저장된 위도/경도, 등록된 연결망을 사용합니다. 경로에 포함된 모든 Waypoint는 GPS 좌표가 있어야 합니다. 방위각은 차량 전방의 진북 기준 방향을 확인해 입력하세요. 공차 구조 접근에는 수평 보정이 필수 조건이 아닙니다. 출발점 8m 이내, 최근 10초 이내 GPS Fix, 위성 4개 이상, HDOP 3 이하, 인접 지점 10m 이상 조건의 저속 감독 시험용입니다. FDMS/LDMS/RDMS의 최신 NO_ECHO 및 400cm 초과 OUT_OF_RANGE는 미측정으로 간주해 감독 주행을 허용하지만 장애물 없음의 증거가 아닙니다. ECHO_HIGH, WAIT, 데이터 만료 및 DDMS 미측정은 계속 정지 조건입니다. 자동 우회/후퇴 및 자동 제자리 회전은 비활성화되어 있습니다. 한 번 최대 60초이며, 탑승 상태에서는 Roll/Pitch 각각 ±5°를 초과하면 정지합니다. AMG 35°C 이상 또는 데이터 이상 시에도 정지합니다. 통제된 평지에서 직접 주변을 확인하며 시험하세요. 화면을 잠그거나 다른 앱으로 전환하면 주행이 중단됩니다.</p>
       </div>
       <button type="button" class="danger" id="auto-stop" disabled>자동운전 STOP</button>
     </div>
@@ -242,7 +242,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <button type="button" class="primary" id="call-send">내 위치로 RBM 호출</button><p id="call-status" class="details" role="status" aria-live="polite">호출 대기</p><p class="hint">응답 확인을 위해 이 화면을 열어 두세요. 호출 후 이동하면 기존 좌표가 갱신되지 않습니다. 상태가 끊기면 실제 정지 여부는 확인할 수 없습니다.</p>
 </div>
 <div id="guide-hardware-area" class="stack" style="gap:12px;margin-top:10px"><h2>실제 RBM 연결 및 주행 제어</h2><p class="hint">MQTT 연결, 실제 GPS, 수동/자동 운전, 호출 수신, 센서 및 Waypoint 추종이 이 화면에서 함께 작동합니다. 별도 MQTT 화면으로 이동하지 않습니다.</p></div>
-  <div class="bottom"><button class="primary" onclick="startGuide()">선택한 목적지 실제 길안내 준비</button></div>
+  <div class="bottom"><button class="primary" onclick="startGuide()">선택한 목적지 설정 및 실제 경로 준비</button></div>
 </section>
 <section id="navigation" class="screen">
   <header class="top"><button class="secondary" onclick="goBack()">← 이전</button><h1>길안내 진행</h1><button class="secondary" onclick="goHome()">⌂ 처음으로</button></header>
@@ -774,7 +774,10 @@ function startGuide(){
   if(!dest){alert('목적지를 선택하세요.');return;}
   if(!Number.isFinite(dest.lat)||!Number.isFinite(dest.lon)){alert('목적지의 GPS 위도·경도를 관리자에서 등록하세요.');return;}
   if(typeof window.openRealGuide!=='function'){alert('실제 제어 화면 초기화 실패');return;}
-  goTo('guide');window.openRealGuide(dest.id);
+  goTo('guide');
+  window.openRealGuide(dest.id);
+  // 목적지 버튼을 누르면 실제 경로 준비 패널까지 바로 이동한다.
+  setTimeout(()=>document.getElementById('real-waypoint-controls')?.scrollIntoView({behavior:'smooth',block:'start'}),180);
 }
 function updateNavigation(){if(!nav.active)return;const m=nav.m;drawMap("nav-map",m.route,manualMapPosition(m));$("nav-state").textContent=m.complete?"목적지 도착":manual.motion===m?"수동조종 중":m.paused?"일시정지":"길안내 진행 중";$("nav-destination").textContent=m.route.at(-1)?.name||"-";$("nav-next").textContent=m.route[m.index+1]?.name||"도착";$("nav-pos").textContent=m.position?`${manualMapPosition(m).position.x.toFixed(1)}, ${manualMapPosition(m).position.y.toFixed(1)}`:"-";$("nav-percent").textContent=percent(m)+"%";$("nav-fill").style.width=percent(m)+"%";$("nav-pause").textContent=m.paused?"주행 재개":"일시정지";$("nav-pause").disabled=manual.motion===m;refreshManualPanels();}
 function toggleNavPause(){if(manual.motion||!nav.m.running)return;nav.m.paused=!nav.m.paused;updateNavigation();}
@@ -1035,7 +1038,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const MQTT_SESSION_KEY='rbm_web_mqtt_password_v1';
   const library = 'https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js';
   const staleMs = 10000; // tolerate short telemetry/broker pauses; navigation still requires a fresh GPS Fix
-  const GPS_FIX_STALE=5000;
+  const GPS_FIX_STALE=10000;
   // Match ESP32 AUTO policy: 3-5 s degraded speed, 5-10 s wheel hold, >=10 s ALLSTOP.
   const GPS_RUN_GRACE_MS=5000, GPS_RUN_STOP_MS=10000;
   let mapKey="";
@@ -1207,7 +1210,7 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const sent=new Map();
   let modeNotice='', levelInitRequest='', confirmedLevelId='';
   let jogRequest='',jogAck=false,jogAt=0,jogNotice='',jogHold=null,jogLastAck=0,levelAckAt=0;
-  let navPlan=null, navRun='', navAckAt=0, navCurrentIndex=0, guideDestination='';
+  let navPlan=null, navRun='', navAckAt=0, navCurrentIndex=0, guideDestination='', routePrepPending=false;
   const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   // Calls are isolated from the drive topic. No caller packet can arm or move the robot.
   const CALL_REQ='rbm/call/request/', CALL_STATUS='rbm/call/status/';
@@ -1257,9 +1260,9 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     expireCalls();const r=incomingCall;if(!r||!ready()||!callSub||!navGpsOK()||active||action||supervisedCmd||armed)return;
     const eligible=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180);
     const nearest=(pos)=>eligible.map(p=>({p,gap:gpsMeters(pos,p)})).sort((a,b)=>a.gap-b.gap)[0];
-    const target=nearest(r),origin=nearest(last);
+    const target=nearest(r),origin=nearest(navGpsData());
     if(!target||target.gap>CALL_MAX_GAP){finishOperatorCall('rejected','등록된 Waypoint 10m 이내에 호출 위치가 없음');render();return;}
-    if(!origin||origin.gap>5){r.issue='실제 RBM을 출발 Waypoint 5m 이내로 이동 후 다시 승인하세요.';render();return;}
+    if(!origin||origin.gap>8){r.issue='실제 RBM을 출발 Waypoint 8m 이내로 이동 후 다시 승인하세요.';render();return;}
     r.target={...target.p};r.gap=target.gap;
     if(origin.p.id===target.p.id){finishOperatorCall('rejected','RBM이 이미 해당 합류점 근처에 있습니다. 운전자가 현장에서 합류를 확인하세요.');render();return;}
     const plan=buildHardwareWaypointRoute(origin.p.id,target.p.id);
@@ -1360,7 +1363,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     el('real-jog-state').textContent=supervisedCmd==='BED_JOG'?'직접 조정 홀드 중 · '+(jogAck?'UNO 구동 명령 확인':'UNO ACK 대기'):(jogNotice||jogBlockReason()||'정지 상태에서 누르는 동안 조정 · 이후 수평 보정 필요');
     const navBusy=!!supervisedCmd||!!active||!!action;
     const gpsOK=navGpsOK();
-    el('real-nav-gps').textContent=!gpsOK?'RBM GPS Fix / 위성 4개 / HDOP ≤ 3 / 최신 위치 필요':`RBM GPS 정상 · 위성 ${last.satellites} · HDOP ${last.hdop.toFixed(1)}${navPlan?' · 출발점 '+gpsMeters(last,navPlan.path[0]).toFixed(1)+'m':''}`;
+    const navFix=navGpsData();
+    el('real-nav-gps').textContent=!gpsOK?'RBM GPS Fix 대기 · 최근 10초 이내 · 위성 4개 이상 · HDOP ≤ 3 필요':`RBM GPS 사용 가능 · 위성 ${navFix.satellites} · HDOP ${navFix.hdop.toFixed(1)} · 위치 나이 ${Math.max(0,Date.now()-navFix.sample_ms)}ms${navPlan?' · 출발점 '+gpsMeters(navFix,navPlan.path[0]).toFixed(1)+'m':''}`;
     renderNavMarker();
     for(const id of ['real-waypoint-origin','real-waypoint-destination','real-heading-deg','real-waypoint-preview','real-route-safe'])el(id).disabled=navBusy;
     el('real-waypoint-nearest').disabled=navBusy||!gpsOK;
@@ -1436,12 +1440,16 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const at=Date.now();
     if(!d||d.simulated!==false||!['NO_DATA','NMEA_WAIT','NO_FIX','VALID','STALE'].includes(d.status)||
        !finite(d.packet_ms)||at-d.packet_ms>=staleMs||d.packet_ms-at>5000||typeof d.fix!=='boolean'||d.fix!==(d.status==='VALID')){log('GPS 실측 형식 / 패킷 시각 오류');return;}
-    if(d.fix&&(!finite(d.lat)||!finite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||!finite(d.sample_ms)||!finite(d.age_ms)||d.age_ms<0||d.age_ms>=3000||d.sample_ms>d.packet_ms+1000||at-d.sample_ms>=GPS_FIX_STALE||d.sample_ms-at>5000)){log('GPS 좌표 / Fix 시각 오류');last=null;render();return;}
+    if(d.fix&&(!finite(d.lat)||!finite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||!finite(d.sample_ms)||!finite(d.age_ms)||d.age_ms<0||d.age_ms>=GPS_FIX_STALE||d.sample_ms>d.packet_ms+1000||at-d.sample_ms>=GPS_FIX_STALE||d.sample_ms-at>5000)){log('GPS 좌표 / Fix 시각 오류');last=null;render();return;}
     last={...d,at,mono:performance.now(),initialAge:d.fix?Math.max(0,at-d.sample_ms,d.age_ms):0};
     // Keep the last quality-approved fix separately; transient NMEA_WAIT/NO_FIX
     // packets must not erase the reference used by the active navigation grace timer.
     if(d.fix&&finite(d.satellites)&&d.satellites>=4&&finite(d.hdop)&&d.hdop>0&&d.hdop<=3){
       lastValidGPS={...last};
+    }
+    if(guideDestination&&routePrepPending&&navGpsOK()){
+      routePrepPending=false;
+      prepareRouteFromCurrentGPS(true);
     }
     count++;
     log(`RX rbm/gps · ${d.status}${d.fix?` · ${d.lat}, ${d.lon}`:''}`);render();
@@ -1627,7 +1635,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     const group=svg('g',{class:'nav-live-marker'});
     if(navPlan){const target=navPlan.path[Math.min(navCurrentIndex,navPlan.path.length-1)];
       if(target)group.append(svg('circle',{cx:target.x,cy:target.y,r:28,fill:'none',stroke:'#d97706','stroke-width':6}),svg('text',{class:'map-text',x:target.x,y:target.y-33},'추종 목표'));}
-    const pos=navGpsOK()?projectGPS(last):null;
+    const navFix=navGpsData();
+    const pos=navFix?projectGPS(navFix):null;
     if(pos&&pos.x>=0&&pos.x<=W&&pos.y>=0&&pos.y<=H)group.append(svg('circle',{cx:pos.x,cy:pos.y,r:12,fill:'#b45309',stroke:'#fff','stroke-width':3}),svg('text',{class:'gps-label',x:pos.x,y:pos.y-22},'RBM 실측'));
     overlay.append(group);
   }
@@ -1635,10 +1644,14 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(!lastValidGPS)return Infinity;
     return Math.max(0,performance.now()-lastValidGPS.mono+lastValidGPS.initialAge,Date.now()-lastValidGPS.sample_ms);
   }
-  function navGpsOK(){
-    // Route start still requires a currently valid, quality-approved live fix.
-    return !!last&&connected&&subscribed&&last.status==='VALID'&&last.fix&&performance.now()-last.mono<3000&&Date.now()-last.sample_ms<3000&&last.satellites>=4&&Number.isFinite(last.hdop)&&last.hdop>0&&last.hdop<=3;
+  function navGpsData(){
+    // 순간 NO_FIX/NMEA_WAIT 패킷이 와도 마지막 정상 Fix를 최대 10초까지 임시 사용한다.
+    const candidates=[last,lastValidGPS].filter(Boolean).sort((a,b)=>(b.sample_ms||0)-(a.sample_ms||0));
+    return candidates.find(g=>g.fix===true&&g.status==='VALID'&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)&&
+      Number.isFinite(g.satellites)&&g.satellites>=4&&Number.isFinite(g.hdop)&&g.hdop>0&&g.hdop<=3&&
+      performance.now()-g.mono<GPS_FIX_STALE&&Date.now()-g.sample_ms<GPS_FIX_STALE)||null;
   }
+  function navGpsOK(){return !!(connected&&subscribed&&navGpsData());}
   function refreshWaypointDestination(){
     const eligible=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
     for(const id of ['real-waypoint-origin','real-waypoint-destination']){
@@ -1651,11 +1664,21 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   }
   window.refreshHardwareWaypointDestination=refreshWaypointDestination;
   window.openRealGuide=id=>{
-    guideDestination=id;refreshWaypointDestination();
-    el('guide-real-banner').hidden=false;el('real-waypoint-origin').value='';el('real-waypoint-destination').value=id;
-    el('real-heading-deg').value='';el('real-route-safe').checked=false;navPlan=null;navCurrentIndex=0;
-    el('real-route-state').textContent='목적지 선택 완료 · 실제 RBM GPS로 출발점을 확인하세요.';
-    el('real-nav-progress').textContent='실제 길안내 준비 중';el('real-nav-metrics').textContent='목표 거리 — · 방위각 — · 확인 0/3';drawMap('real-nav-map');render();
+    const sameDestination=guideDestination===id&&el('real-waypoint-destination').value===id;
+    guideDestination=id;
+    if(!Array.from(el('real-waypoint-destination').options).some(o=>o.value===id))refreshWaypointDestination();
+    el('guide-real-banner').hidden=false;el('real-waypoint-destination').value=id;
+    if(!sameDestination){
+      el('real-waypoint-origin').value='';el('real-route-safe').checked=false;navPlan=null;navCurrentIndex=0;routePrepPending=true;
+      el('real-nav-progress').textContent='RBM GPS 출발점 확인 중';
+      el('real-nav-metrics').textContent='목표 거리 — · 방위각 — · 경로 준비 대기';
+    }
+    if(navPlan&&sameDestination){
+      el('real-route-state').textContent='기존 목적지 경로 준비 유지 · 다른 목적지를 선택하지 않았다면 다시 초기화하지 않습니다.';
+    }else{
+      if(!navGpsOK()&&!el('real-waypoint-origin').value)routePrepPending=true;
+      prepareRouteFromCurrentGPS(false);
+    }
   };
   window.clearRealGuide=()=>{if(acceptedCall&&!acceptedCall.started)finishOperatorCall('stopped','운전자가 호출 경로를 해제함');guideDestination='';el('guide-real-banner').hidden=true;};
   const gpsMeters=(a,b)=>{
@@ -1679,17 +1702,54 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(ids.length>10)return {error:'한 번에 최대 10개 Waypoint까지 가능합니다. 중간 목적지로 나누세요.'};
     const path=ids.map(id=>map.get(id));return {route:path.map(p=>[p.lat,p.lon]),path,total:best.get(destinationId)};
   }
+  function prepareRouteFromCurrentGPS(fromLiveUpdate=false,forceNearest=false){
+    if(!guideDestination){
+      if(!fromLiveUpdate)el('real-route-state').textContent='먼저 목적지를 선택하세요.';
+      render();return false;
+    }
+    const fix=navGpsOK()?navGpsData():null;
+    const selectedOrigin=points.find(p=>p.id===el('real-waypoint-origin').value&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+    let originInfo=null;
+    // GPS가 정상이라면 자동으로 가장 가까운 Waypoint를 찾는다.
+    // GPS가 아직 없으면 사용자가 출발 Waypoint를 직접 선택해 경로 미리보기만 준비할 수 있다.
+    if(fix&&(!selectedOrigin||forceNearest||routePrepPending)){
+      const candidates=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180)
+        .map(p=>({p,gap:gpsMeters(fix,p)})).sort((a,b)=>a.gap-b.gap);
+      originInfo=candidates[0]||null;
+    }else if(selectedOrigin){
+      originInfo={p:selectedOrigin,gap:fix?gpsMeters(fix,selectedOrigin):null,manual:true};
+    }
+    if(!originInfo){
+      routePrepPending=true;
+      el('real-route-state').textContent='RBM GPS Fix를 기다리는 중입니다. GPS가 아직 없다면 아래 출발 Waypoint 목록에서 현재 차량이 있는 지점을 직접 선택한 뒤 이 버튼을 다시 누르세요. GPS Fix 전에는 경로 미리보기만 가능하며 실제 주행은 잠겨 있습니다.';
+      el('real-nav-progress').textContent='출발 Waypoint 선택 필요';render();return false;
+    }
+    el('real-waypoint-origin').value=originInfo.p.id;
+    el('real-route-safe').checked=false;navPlan=null;routePrepPending=false;
+    if(originInfo.gap!==null&&originInfo.gap>8){
+      el('real-route-state').textContent=`가장 가까운 출발점은 ${originInfo.p.name} · ${originInfo.gap.toFixed(1)}m 떨어져 있습니다. 경로는 미리보기할 수 있지만 실제 출발 전 차량을 8m 이내로 이동해야 합니다.`;
+    }
+    if(originInfo.p.id===el('real-waypoint-destination').value){
+      el('real-route-state').textContent=`출발점 ${originInfo.p.name}이 목적지와 같습니다. 다른 목적지를 선택하세요.`;
+      el('real-nav-progress').textContent='목적지 선택 확인 필요';drawMap('real-nav-map');render();return false;
+    }
+    const plan=buildHardwareWaypointRoute(originInfo.p.id,guideDestination);
+    if(plan.error){
+      el('real-route-state').textContent=`출발점 ${originInfo.p.name}${originInfo.manual?' (수동 선택)':''} · ${plan.error}`;
+      el('real-nav-progress').textContent='경로 연결망 확인 필요';drawMap('real-nav-map');render();return false;
+    }
+    navPlan=plan;navCurrentIndex=0;drawMap('real-nav-map',plan.path);renderNavMarker();
+    const originLabel=originInfo.manual?'수동 선택':`GPS 자동 선택 · ${originInfo.gap.toFixed(1)}m`;
+    const gpsWarning=!fix?' · GPS Fix 확인 전':originInfo.gap!==null&&originInfo.gap>8?' · 실제 차량이 출발점에서 8m 초과':'';
+    el('real-route-state').textContent=`실제 경로 준비 완료 · 출발 ${originInfo.p.name} (${originLabel}) → ${plan.path.map(p=>p.name).join(' → ')} · 총 ${plan.total.toFixed(1)}m${gpsWarning}`;
+    el('real-nav-progress').textContent='경로 미리보기 완료 · 실제 주행 전 안전 확인 필요';
+    el('real-nav-metrics').textContent=`목표 거리 ${plan.total.toFixed(1)}m · 차량 방위각 입력 필요 · 경로 ${plan.path.length}개 Waypoint`;
+    render();return true;
+  }
   function selectNearestOrigin(){
-    if(!navGpsOK()||supervisedCmd||active||action)return;
-    const candidates=points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180)
-      .map(p=>({p,gap:gpsMeters(last,p)})).sort((a,b)=>a.gap-b.gap);
-    const nearest=candidates[0];
-    navPlan=null;el('real-route-safe').checked=false;el('real-waypoint-origin').value='';drawMap('real-nav-map');
-    if(!nearest||nearest.gap>5){el('real-route-state').textContent=nearest?`가장 가까운 ${nearest.p.name}까지 ${nearest.gap.toFixed(1)}m · 실제 차량을 출발점 5m 이내로 이동하세요.`:'GPS 등록 출발점 없음';render();return;}
-    el('real-waypoint-origin').value=nearest.p.id;
-    el('real-route-state').textContent=`GPS 기준 가장 가까운 출발점: ${nearest.p.name} (${nearest.gap.toFixed(1)}m). 실제 차량 위치와 통행 경로를 확인하세요.`;
-    if(nearest.p.id===el('real-waypoint-destination').value)el('real-route-state').textContent+=' · 목적지와 동일합니다. 다른 목적지를 선택하세요.';
-    render();
+    if(supervisedCmd||active||action)return;
+    routePrepPending=true;
+    prepareRouteFromCurrentGPS(false,true);
   }
   function navStartBlock(){
     if(acceptedCall&&(!callSub||Date.now()>=acceptedCall.expires||el('real-waypoint-destination').value!==acceptedCall.target.id))return '호출 만료 또는 목적지 불일치 · 다시 승인 필요';
@@ -1700,9 +1760,10 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(loaded&&!bedLevelReady())return '요구조자 탑승 상태: 수평 보정 완료 필요';
     if(!loaded&&!driveLevelReady())return '공차 접근 준비 상태 수신 대기';
     if(bedLast?.moving)return '액추에이터 이동 완료 필요';
-    if(!navGpsOK())return 'RBM GPS Fix / 위성 4개 이상 / HDOP 3 이하 필요';
-    if(!navPlan)return '출발점 및 목적지 경로 미리보기 필요';
-    if(gpsMeters(last,navPlan.path[0])>5)return '실제 차량을 출발점 5m 이내로 이동하세요.';
+    const navFix=navGpsData();
+    if(!navFix)return 'RBM GPS 정상 Fix 필요 · 최근 10초 / 위성 4개 이상 / HDOP 3 이하';
+    if(!navPlan)return '목적지 설정 후 GPS 연결망 경로 준비가 필요합니다.';
+    if(gpsMeters(navFix,navPlan.path[0])>8)return '실제 차량을 출발점 8m 이내로 이동하세요.';
     const raw=el('real-heading-deg').value.trim(),h=Number(raw);
     if(!raw||!Number.isFinite(h)||h<0||h>=360)return '현재 차량 전방의 진북 방위각(0~359.9°) 입력 필요';
     const guard=guardReason('F');if(guard)return '거리 센서: '+guard;
@@ -1763,7 +1824,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(bedTelemetryFresh()&&bedLast.moving){el('real-route-state').textContent='액추에이터 이동 완료 후 시작하세요.';return;}
     const plan=buildHardwareWaypointRoute(el('real-waypoint-origin').value,el('real-waypoint-destination').value);
     if(plan.error||JSON.stringify(plan.route)!==JSON.stringify(navPlan.route)){el('real-route-state').textContent=plan.error||'경로 변경됨 · 다시 미리보기';navPlan=null;render();return;}
-    const gap=gpsMeters(last,plan.path[0]);if(gap>5){el('real-route-state').textContent=`출발점까지 ${gap.toFixed(1)}m · 수동으로 5m 이내 이동하세요.`;return;}
+    const navFix=navGpsData();if(!navFix){el('real-route-state').textContent='RBM GPS Fix가 10초 이상 유효하지 않습니다. 실제 주행을 시작하지 않습니다.';return;}
+    const gap=gpsMeters(navFix,plan.path[0]);if(gap>8){el('real-route-state').textContent=`출발점까지 ${gap.toFixed(1)}m · 8m 이내로 이동한 뒤 다시 준비하세요.`;return;}
     const raw=el('real-heading-deg').value.trim(),heading=Number(raw);
     if(!raw||!Number.isFinite(heading)||heading<0||heading>=360){el('real-route-state').textContent='실제 차량 전방 방위각을 입력하세요 (0~359.9°).';return;}
     navRun=hex();navCurrentIndex=0;navAckAt=performance.now();navGpsGraceLogged=false;el('real-nav-progress').textContent='ESP32 경로 승인 대기';
@@ -1891,12 +1953,15 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   el('real-waypoint-preview').addEventListener('click',previewWaypoint);
   el('real-waypoint-nearest').addEventListener('click',selectNearestOrigin);
   el('real-guide-stop').addEventListener('click',()=>emergency('GUIDE_ALLSTOP_BUTTON'));
-  for(const id of ['real-waypoint-origin','real-waypoint-destination'])el(id).addEventListener('change',()=>{navPlan=null;el('real-route-safe').checked=false;el('real-route-state').textContent='경로 변경 · 미리보기를 다시 실행하세요.';drawMap('real-nav-map');render();});
+  el('real-waypoint-origin').addEventListener('change',()=>{routePrepPending=false;navPlan=null;el('real-route-safe').checked=false;el('real-route-state').textContent='출발 Waypoint 변경 · 목적지 설정 및 실제 경로 준비를 다시 누르거나 경로 미리보기를 실행하세요.';drawMap('real-nav-map');render();});
+  el('real-waypoint-destination').addEventListener('change',()=>{routePrepPending=false;navPlan=null;el('real-route-safe').checked=false;el('real-route-state').textContent='목적지 변경 · GPS 연결망 경로 미리보기를 다시 실행하세요.';drawMap('real-nav-map');render();});
   el('real-heading-deg').addEventListener('input',()=>{el('real-route-safe').checked=false;render();});
   el('real-route-safe').addEventListener('change',render);
   // MQTT / 실제 RBM 제어 패널을 길안내 화면으로 이동: 별도 MQTT 페이지 전환 없이 같은 연결을 유지한다.
   const guideHardwareArea=el('guide-hardware-area');
   ['guide-real-banner','real-guide-status-panel','mqtt-connect-panel','operator-call-panel','mq-gps-panel','mq-user-location-panel','real-control','distance-panel','aux-panel','mqtt-log-panel'].forEach(id=>{const node=el(id);if(node&&guideHardwareArea)guideHardwareArea.append(node);});
+  // Waypoint 경로 준비 패널은 자동운전 모드 진입 전에도 보여야 한다. 실제 시작은 navStartBlock 안전조건이 계속 잠근다.
+  if(guideHardwareArea&&el('real-waypoint-controls'))guideHardwareArea.insertBefore(el('real-waypoint-controls'),el('mqtt-connect-panel')||el('real-control'));
   refreshWaypointDestination();
   el('real-manual-mode').addEventListener('click',enterManualMode);
   el('real-auto-mode').addEventListener('click',()=>enterAutoMode(false));
