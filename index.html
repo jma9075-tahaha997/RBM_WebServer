@@ -71,19 +71,19 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
   <div class="panel stack" id="guide-real-banner" hidden><h2>실제 길안내</h2><p id="guide-real-target" class="details"></p><p class="hint">MQTT 연결 → 무부하 수평 보정 → 출발점/방위각 확인 → 경로 미리보기 → ARM → 실제 주행 시작. 휴대폰 GPS는 차량 주행에 사용하지 않습니다.</p></div>
   <div class="panel" style="position:sticky;top:0;z-index:9" id="real-guide-status-panel"><p id="real-guide-status" class="small" role="status">실제 주행 대기</p><button type="button" class="danger" id="real-guide-stop" disabled>실제 주행 전체 정지 (ALL STOP)</button></div>
   <div class="panel"><h2>실제 ESP32 연결 테스트</h2><p class="hint">길안내에서 선택한 목적지까지 실제 RBM을 제어하는 화면입니다. 긴급 구조는 아직 시뮬레이션입니다. 최초에는 바퀴를 띄우고 신호와 방향을 확인한 후, 통제된 평지에서 무부하 저속 시험을 진행하세요.</p><div class="row"><strong>MQTT 서버</strong><span id="mq-broker-state" class="mq-state" role="status">연결 안 됨</span></div><p class="small" style="overflow-wrap:anywhere">wss://t6611788.aka.eu-central-1.emqxsl.com:8084/mqtt</p><label for="mq-user">Username</label><input id="mq-user" value="rbm_web" readonly><label for="mq-password">MQTT 비밀번호 (rbm_web 계정)</label><input type="password" id="mq-password" autocomplete="off" placeholder="WEB 계정 비밀번호 입력"><div class="twocol" style="margin-top:10px"><button class="primary" id="mq-connect" type="button">MQTT 연결</button><button class="secondary" id="mq-disconnect" type="button" disabled>연결 해제</button></div><p class="small" id="mq-note" role="status">비밀번호는 파일이나 브라우저 저장소에 저장하지 않습니다.</p></div>
-  <div class="panel stack" id="operator-call-panel"><h2>외부 이용객 호출 수신</h2><p class="hint">호출 수신은 모터 명령이 아닙니다. 호출을 승인한 후 기존 자동운전 안전 확인, 수평 보정, 방위각 입력, ARM 및 시작 버튼이 필요합니다. 한 번에 한 건만 처리합니다.</p><p id="operator-call-status" class="details" role="status">MQTT 연결 후 호출 대기</p><div class="twocol"><button id="operator-call-accept" type="button" class="primary" disabled>호출 승인 / 경로 준비</button><button id="operator-call-reject" type="button" class="secondary" disabled>호출 거절 / 준비 취소</button></div></div>
+  <div class="panel stack" id="operator-call-panel"><h2>외부 이용객 호출 수신</h2><p class="hint">호출 수신은 모터 명령이 아닙니다. 무부하 상태에서는 수평 보정 없이 구조 요청 위치로 접근할 수 있습니다. 요구조자 탑승 후 복귀 주행은 탑승 상태 수평 보정 완료와 Roll/Pitch 각각 ±5° 이내 확인 후 진행합니다. 한 번에 한 건만 처리합니다.</p><p id="operator-call-status" class="details" role="status">MQTT 연결 후 호출 대기</p><div class="twocol"><button id="operator-call-accept" type="button" class="primary" disabled>호출 승인 / 경로 준비</button><button id="operator-call-reject" type="button" class="secondary" disabled>호출 거절 / 준비 취소</button></div></div>
   <div class="panel"><h2>RBM GPS 수신</h2><div class="row"><strong id="mq-gps-state" class="mq-state" role="status">수신 전</strong></div><div class="details mq-details"><div>데이터 종류: <strong id="mq-kind">-</strong></div><div>위도: <strong id="mq-lat">-</strong></div><div>경도: <strong id="mq-lon">-</strong></div><div>마지막 수신: <strong id="mq-last">-</strong></div><div>수신 건수: <strong id="mq-count">0</strong></div><div>위성 수: <strong id="mq-sat">-</strong></div><div>HDOP: <strong id="mq-hdop">-</strong></div><div>고도: <strong id="mq-alt">-</strong></div><div>속도: <strong id="mq-speed">-</strong></div><div>NMEA 바이트: <strong id="mq-gps-chars">-</strong></div><div>체크섬 정상 / 오류: <strong id="mq-gps-checksum">-</strong></div><div>Topic: <strong>rbm/gps</strong></div></div><p class="hint" id="mq-gps-note">NEO-6M 실측 GPS · 약 2초 간격 전송(제어 우선). Fix가 없거나 오래된 좌표는 표시하지 않습니다.</p><div id="mq-rbm-map" class="map" style="margin-top:10px"><img id="mq-rbm-photo" alt="RBM 사진 지도" src="./RBM_Project_Map.png"><svg id="mq-rbm-overlay" viewBox="0 0 1248 1248" preserveAspectRatio="none"></svg></div><p class="hint" id="mq-rbm-map-note">실측 GPS와 지도 보정 대기</p></div>
   <div class="panel"><h2>이용객 위치 (이 기기)</h2><p class="small" id="mq-user-location">기존 길안내의 내 위치 GPS와 동일한 데이터이며, RBM GPS와 별도입니다.</p><p class="hint">일반 길안내에서는 이용객 위치를 서버로 송신하지 않습니다. 별도 호출 버튼으로 동의한 경우에만 전송합니다.</p></div>
   <div class="panel stack" id="real-control">
     <div class="row"><h2>실제 RBM 운전 제어</h2><span class="mq-state" data-tone="ok" id="rbm-ui-build">UI V6.3 · MQTT 유지개선 + 수동 DDMS 제외 + 초음파 수신감시</span></div>
     <p class="hint">수동운전과 자동운전은 별도 모드로 분리되어 있습니다. 두 모드는 동시에 작동하지 않으며, 모드 전환 시 기존 구동 명령이 정지되어 있어야 합니다. 물리적 전원 차단 수단을 준비하고, 최초 시험은 차체를 고정하고 바퀴를 띄운 상태에서 진행하세요.</p>
-    <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-mode-safe" type="checkbox" style="width:auto"> 차량 정지, 바퀴·베드 주변 안전 및 비상 전원 차단 수단 확인 (모드 선택 즉시 수평 보정)</label>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-mode-safe" type="checkbox" style="width:auto"> 차량 정지, 바퀴·베드 주변 안전 및 비상 전원 차단 수단 확인 (탑승 상태는 수평 보정 필수)</label>
     <div class="twocol" id="real-mode-select"><button type="button" class="primary" id="real-manual-mode" disabled>수동운전 모드</button><button type="button" class="secondary" id="real-auto-mode" disabled>자동운전 모드</button></div>
     <div class="manual-state" id="real-mode-state" role="status">MQTT 연결 후 안전 확인란을 체크하고 운전 모드를 선택하세요.</div>
 
     <div class="panel stack" id="real-bed-controls" style="border:1px solid #c6d9c8">
       <h3 style="margin:0">리니어 액추에이터 · IMU 자동 수평 제어</h3>
-      <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-bed-load" type="checkbox" style="width:auto"> 베드에 요구조자 / 수납물이 탑재되어 있음</label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input id="real-bed-load" type="checkbox" style="width:auto"> 베드에 요구조자 / 수납물이 탑재되어 있음 (운전모드 선택 전에 설정)</label>
       <p class="small" id="real-posture-state" role="status">운전모드 선택 후 자동으로 수평 보정을 시작합니다.</p>
       <p class="small" id="real-bed-mode-help" role="status">현재 각도는 모드 선택 전에도 확인할 수 있습니다. 작동 버튼은 모드 선택 후 활성화됩니다.</p>
       <div class="dist-grid">
@@ -101,7 +101,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
       <button type="button" class="primary" id="real-bed-level" disabled>탑재 상태 수평 자동 추종 시작</button>
       <button type="button" class="danger" id="real-bed-level-stop" disabled>수평 제어 정지</button>
       <p class="small" id="real-bed-cal-state">액추에이터 위치 저장 불필요 · MPU 수신 대기</p>
-      <p class="hint">수동운전 또는 자동운전 모드를 선택하면 리니어 액추에이터가 자동으로 작동하여 Roll/Pitch가 각각 0°(허용 오차 ±0.5°)에 들어올 때까지 0.2초 간격으로 폐루프 보정합니다. 수평 보정이 완료되기 전에는 바퀴 주행과 자동운전 ARM이 허용되지 않습니다. 액추에이터 절대 위치는 저장하거나 추정하지 않으며, 액추에이터 자체의 0~150mm 보호회로를 최종 이동 한계로 사용합니다. IMU 데이터 이상, 통신 끊김, ALLSTOP 시 액추에이터를 정지합니다.</p>
+      <p class="hint">수동운전은 모드 선택 후 초기 수평 보정을 진행합니다. 자동운전은 무부하 상태에서 구조 요청 위치로 접근할 때 초기 수평 보정을 생략할 수 있습니다. 요구조자 / 수납물이 탑재된 상태에서는 초기 수평 보정을 완료해야 주행할 수 있으며, 주행 중 Roll과 Pitch 중 하나라도 ±5°에 도달하면 정지합니다. 무부하 주행 한계는 Roll ±20° / Pitch ±7°입니다. 액추에이터 절대 위치는 저장하거나 추정하지 않으며, 액추에이터 자체의 0~150mm 보호회로를 최종 이동 한계로 사용합니다. IMU 데이터 이상, 통신 끊김, ALLSTOP 시 액추에이터를 정지합니다.</p>
     </div>
 
     <div id="manual-mode-panel" class="stack mode-panel" hidden>
@@ -130,7 +130,7 @@ input,select{width:100%;padding:11px;border:1px solid #b8cbbd;border-radius:9px;
         <p id="real-nav-block" class="small" role="status">주행 조건 확인 대기</p><p id="real-nav-metrics" class="small">목표 거리 — · 방위각 — · 확인 0/3</p>
         <label><input type="checkbox" id="real-route-safe"> 출발 위치, 연결 경로, 차량 전방 방위각 및 장애물 안전을 직접 확인했습니다. 전방/좌/우 NO_ECHO와 400cm 초과 OUT_OF_RANGE는 미측정 상태임을 확인했습니다.</label>
         <button type="button" class="primary" id="real-waypoint-start" disabled>선택한 Waypoint까지 실제 주행 시작</button>
-        <p class="hint">실제 주행은 RBM NEO-6M GPS 좌표와 Waypoint에 저장된 위도/경도, 등록된 연결망을 사용합니다. 경로에 포함된 모든 Waypoint는 GPS 좌표가 있어야 합니다. 방위각은 수평 보정 완료 후 차량 전방의 진북 기준 방향을 확인해 입력하세요. 출발점 5m 이내, 위성 4개 이상, HDOP 3 이하, 인접 지점 10m 이상 조건의 저속 감독 시험용입니다. FDMS/LDMS/RDMS의 최신 NO_ECHO 및 400cm 초과 OUT_OF_RANGE는 미측정으로 간주해 감독 주행을 허용하지만 장애물 없음의 증거가 아닙니다. ECHO_HIGH, WAIT, 데이터 만료 및 DDMS 미측정은 계속 정지 조건입니다. 자동 우회/후퇴 및 자동 제자리 회전은 비활성화되어 있습니다. 한 번 최대 60초, 무부하 시험이며 AMG 35°C 이상 또는 데이터 이상 시 정지합니다. 통제된 평지에서 직접 주변을 확인하며 시험하세요. 화면을 잠그거나 다른 앱으로 전환하면 주행이 중단됩니다.</p>
+        <p class="hint">실제 주행은 RBM NEO-6M GPS 좌표와 Waypoint에 저장된 위도/경도, 등록된 연결망을 사용합니다. 경로에 포함된 모든 Waypoint는 GPS 좌표가 있어야 합니다. 방위각은 차량 전방의 진북 기준 방향을 확인해 입력하세요. 공차 구조 접근에는 수평 보정이 필수 조건이 아닙니다. 출발점 5m 이내, 위성 4개 이상, HDOP 3 이하, 인접 지점 10m 이상 조건의 저속 감독 시험용입니다. FDMS/LDMS/RDMS의 최신 NO_ECHO 및 400cm 초과 OUT_OF_RANGE는 미측정으로 간주해 감독 주행을 허용하지만 장애물 없음의 증거가 아닙니다. ECHO_HIGH, WAIT, 데이터 만료 및 DDMS 미측정은 계속 정지 조건입니다. 자동 우회/후퇴 및 자동 제자리 회전은 비활성화되어 있습니다. 한 번 최대 60초이며, 탑승 상태에서는 Roll/Pitch 각각 ±5°를 초과하면 정지합니다. AMG 35°C 이상 또는 데이터 이상 시에도 정지합니다. 통제된 평지에서 직접 주변을 확인하며 시험하세요. 화면을 잠그거나 다른 앱으로 전환하면 주행이 중단됩니다.</p>
       </div>
       <button type="button" class="danger" id="auto-stop" disabled>자동운전 STOP</button>
     </div>
@@ -1023,7 +1023,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const library = 'https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js';
   const staleMs = 6000;
   const GPS_FIX_STALE=5000;
-  const GPS_RUN_GRACE_MS=2000, GPS_RUN_STOP_MS=3000;
+  // Match ESP32 AUTO policy: 3-5 s degraded speed, 5-10 s wheel hold, >=10 s ALLSTOP.
+  const GPS_RUN_GRACE_MS=5000, GPS_RUN_STOP_MS=10000;
   let mapKey="";
   let client = null, generation = 0, pending = false, connected = false, subscribed = false;
   let last = null, lastValidGPS = null, count = 0, logs = [], libPromise = null, navGpsGraceLogged = false;
@@ -1296,6 +1297,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   const modeSelected=()=>controlMode==='manual'||controlMode==='auto';
   const bedTelemetryFresh=()=>!!bedLast&&validAuxTime(bedLast.sample_ms)&&performance.now()-bedLast.received<1000;
   const bedLevelReady=()=>bedTelemetryFresh()&&bedLast.level_ready===true&&!!confirmedLevelId&&bedLast.level_request_id===confirmedLevelId;
+  const autoEmptyLevelBypassReady=()=>controlMode==='auto'&&!el('real-bed-load').checked&&bedTelemetryFresh()&&bedLast.level_ready===true&&bedLast.state==='UNLOADED_LEVEL_BYPASS';
+  const driveLevelReady=()=>bedLevelReady()||autoEmptyLevelBypassReady();
   const actualButtons=()=>Array.from(document.querySelectorAll('[data-real]'));
   function clearHold(){if(active){clearInterval(active.timer);active=null;}el('real-pwm').textContent='목표 PWM: 0 / 0 (정지 요청/미측정)';}
   function clearArm(){armed=false;lastIdleAck=0;}
@@ -1323,15 +1326,16 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     el('real-auto-mode').disabled=!ready()||!!action||!!active||!!supervisedCmd||isAuto||armed;
     el('real-manual-mode').disabled=el('real-manual-mode').disabled||armed;
     el('real-mode-safe').disabled=!ready()||!!action||!!active||!!supervisedCmd||armed;
-    el('real-mode-state').textContent=!connected||!client?.connected?'MQTT 연결 필요':!ackReady?'MQTT 연결됨 · ACK 토픽 구독 대기/실패':isManual?(bedLevelReady()?'수동운전 활성 · 수평 보정 완료':'수동운전 모드 · 수평 보정 중 / 완료 전 주행 잠금'):isAuto?(bedLevelReady()?'자동운전 모드 · 수평 보정 완료':'자동운전 모드 · 수평 보정 중 / 완료 전 ARM 잠금'):controlMode==='manual_pending'?'수동운전 모드 전환 중…':controlMode==='auto_pending'?'자동운전 모드 전환 중…':(modeNotice||'MQTT 연결 완료 · 안전 확인 후 운전모드를 선택하세요.');
+    el('real-mode-state').textContent=!connected||!client?.connected?'MQTT 연결 필요':!ackReady?'MQTT 연결됨 · ACK 토픽 구독 대기/실패':isManual?(bedLevelReady()?'수동운전 활성 · 수평 보정 완료':'수동운전 모드 · 수평 보정 중 / 완료 전 주행 잠금'):isAuto?(autoEmptyLevelBypassReady()?'자동운전 모드 · 공차 접근 (수평 보정 생략)':bedLevelReady()?'자동운전 모드 · 탑승 상태 수평 보정 완료':'자동운전 모드 · 탑승 상태 수평 보정 중 / ARM 잠금'):controlMode==='manual_pending'?'수동운전 모드 전환 중…':controlMode==='auto_pending'?'자동운전 모드 전환 중…':(modeNotice||'MQTT 연결 완료 · 안전 확인 후 운전모드를 선택하세요.');
     el('mq-stop').disabled=!ready()||!isManual||!!action;
     el('auto-stop').disabled=!ready()||!isAuto||(!supervisedCmd&&!armed)||!!action;
     el('real-allstop').disabled=!ready();
     el('real-reset').disabled=!ready()||!isAuto||!!action||!!active||!!supervisedCmd||armed||!!thermalGate();
-    el('real-arm').disabled=!ready()||!isAuto||!unlocked||!bedLevelReady()||armed||!!action||!!active||!!supervisedCmd||!!thermalGate();
+    el('real-arm').disabled=!ready()||!isAuto||!unlocked||!driveLevelReady()||armed||!!action||!!active||!!supervisedCmd||!!thermalGate();
     actualButtons().forEach(b=>{const blocksDrive=!!supervisedCmd;b.disabled=!ready()||!isManual||!bedLevelReady()||!!action||blocksDrive||(!active&&performance.now()<nextDriveAt)||(!!active&&active.cmd!==b.dataset.real);b.title=['PL','PR'].includes(b.dataset.real)?'제자리 회전 · 차량 전체 회전 반경 및 주변 안전 확인':['B','BL','BR'].includes(b.dataset.real)?'후방 장애물 센서 없음 · 운전자가 직접 확인':'누르는 동안만 구동';b.classList.toggle('held',active?.cmd===b.dataset.real);});
     const postureActive=supervisedCmd==='LEVEL'||supervisedCmd==='LEVEL_INIT';
-    el('real-bed-mode-help').textContent=!ready()?'MQTT 및 ACK 구독 연결 후 모드를 선택하세요.':!modeSelected()?'안전 확인란을 체크하고 위의 수동운전 또는 자동운전 모드를 선택하세요.':postureActive?'자동 수평 보정 진행 중 · ALL STOP으로 전체 정지 가능':bedLevelReady()?'수평 준비 완료 · 선택한 운전모드의 조작부를 사용하세요.':'수평 준비 미완료 · 자동 보정 상태 확인 또는 다시 실행';
+    el('real-bed-mode-help').textContent=!ready()?'MQTT 및 ACK 구독 연결 후 모드를 선택하세요.':!modeSelected()?'탑승 여부를 먼저 선택하고 안전 확인란 체크 후 운전모드를 선택하세요.':postureActive?'자동 수평 보정 진행 중 · ALL STOP으로 전체 정지 가능':autoEmptyLevelBypassReady()?'공차 구조 접근: 수평 보정 없이 출발 가능 · 요구조자 탑승 후에는 정지하고 탑승 상태로 모드를 다시 선택해 수평 보정하세요.':bedLevelReady()?'수평 준비 완료 · 선택한 운전모드의 조작부를 사용하세요.':'탑승 상태 수평 준비 미완료 · 자동 보정 완료 후 ARM 가능';
+    el('real-bed-load').disabled=modeSelected()||controlMode==='manual_pending'||controlMode==='auto_pending'||armed||!!action||!!active||!!supervisedCmd;
     const actuatorBusy=!!bedLast&&bedTelemetryFresh()&&bedLast.moving;
     const bedIdle=!active&&!action&&!supervisedCmd; // firmware checks actual actuator busy
     const imuFresh=!!imuLast&&validAuxTime(imuLast.sample_ms)&&performance.now()-imuLast.received<800;
@@ -1678,9 +1682,10 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(!ready())return 'MQTT 연결 필요';
     if(controlMode!=='auto'||!unlocked)return '자동운전 모드 / 잠금 해제 필요';
     if(active||action||supervisedCmd)return '다른 제어 명령 진행 중';
-    if(!bedLevelReady())return '수평 보정 완료 필요';
+    const loaded=el('real-bed-load').checked;
+    if(loaded&&!bedLevelReady())return '요구조자 탑승 상태: 수평 보정 완료 필요';
+    if(!loaded&&!driveLevelReady())return '공차 접근 준비 상태 수신 대기';
     if(bedLast?.moving)return '액추에이터 이동 완료 필요';
-    if(el('real-bed-load').checked)return '첫 실제 길안내 시험은 무부하로 진행하세요.';
     if(!navGpsOK())return 'RBM GPS Fix / 위성 4개 이상 / HDOP 3 이하 필요';
     if(!navPlan)return '출발점 및 목적지 경로 미리보기 필요';
     if(gpsMeters(last,navPlan.path[0])>5)return '실제 차량을 출발점 5m 이내로 이동하세요.';
@@ -1688,7 +1693,8 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
     if(!raw||!Number.isFinite(h)||h<0||h>=360)return '현재 차량 전방의 진북 방위각(0~359.9°) 입력 필요';
     const guard=guardReason('F');if(guard)return '거리 센서: '+guard;
     if(!imuLast||!validAuxTime(imuLast.sample_ms)||performance.now()-imuLast.received>=800)return '최신 IMU 필요';
-    if(Math.abs(imuLast.roll)>=20||Math.abs(imuLast.pitch)>=7)return '기울기 주행 한계 초과';
+    const rollLimit=loaded?5:20, pitchLimit=loaded?5:7;
+    if(Math.abs(imuLast.roll)>=rollLimit||Math.abs(imuLast.pitch)>=pitchLimit)return loaded?'탑승 상태 기울기 한계 초과 (Roll/Pitch ±5°)':'기울기 주행 한계 초과';
     if(!thermalLast||!validAuxTime(thermalLast.sample_ms)||performance.now()-thermalLast.received>=AUX_STALE)return 'AMG 열화상 데이터 필요 (ESP32 자동운전 조건)';
     if(thermalLast.q4.some(v=>v>=140))return 'AMG 35°C 이상 · ESP32 자동운전 안전 제한';
     if(!el('real-route-safe').checked)return '경로 및 주변 안전 확인 필요';
@@ -1714,10 +1720,10 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
       if(cmd==='AUTO'){
         if(performance.now()-navAckAt>2500){emergency('NAV_ACK_TIMEOUT');return;}
         const gpsAge=navGpsLastFixAgeMs();
-        if(gpsAge>=GPS_RUN_STOP_MS){emergency('NAV_GPS_FIX_LOST_3S');return;}
+        if(gpsAge>=GPS_RUN_STOP_MS){emergency('NAV_GPS_FIX_LOST_10S');return;}
         if(gpsAge>=GPS_RUN_GRACE_MS&&!navGpsGraceLogged){
           navGpsGraceLogged=true;
-          log('GPS 일시 손실 2초 초과 · ESP32가 바퀴를 NAV_HOLD로 대기시킴 (3초 초과 시 ALLSTOP)');
+          log('GPS Fix 5초 초과 · ESP32가 바퀴를 정지 대기시킴 (10초 초과 시 ALLSTOP)');
           el('real-route-state').textContent='GPS 신호 일시 저하 · 위치 복구 대기 중';
         }else if(gpsAge<GPS_RUN_GRACE_MS&&navGpsGraceLogged){
           navGpsGraceLogged=false;
@@ -1753,22 +1759,27 @@ window.addEventListener('storage',()=>{try{const saved=JSON.parse(localStorage.g
   }
   function beginModeLeveling(){
     if(!ready()||!modeSelected())return;
-    log('운전모드 선택 완료 · IMU Roll/Pitch 자동 수평 보정 시작');
-    startSupervised('LEVEL_INIT',{load_present:el('real-bed-load').checked});
+    const loaded=el('real-bed-load').checked;
+    if(controlMode==='auto'&&!loaded){
+      log('공차 자동운전: 초기 수평 보정 생략 · 구조 요청 위치까지 접근 허용');
+      render();return;
+    }
+    log('탑승 상태 또는 수동운전 · IMU Roll/Pitch 자동 수평 보정 시작');
+    startSupervised('LEVEL_INIT',{load_present:loaded});
   }
   function enterManualMode(){
     if(!ready()||controlMode==='manual'||active||action||supervisedCmd||armed||document.hidden)return;
     if(!el('real-mode-safe').checked){modeNotice='차체 및 베드 안전 확인란을 먼저 체크하세요.';log('수동운전 선택 대기 · 안전 확인 필요');render();return;}
     modeNotice='';confirmedLevelId='';levelInitRequest='';log('수동운전 모드 선택 · MANUAL_MODE 전송');
     controlMode='manual_pending';render();
-    if(!send('MANUAL_MODE',true)){controlMode='none';render();}
+    if(!send('MANUAL_MODE',true,{load_present:el('real-bed-load').checked})){controlMode='none';render();}
   }
   function enterAutoMode(force=false){
     if(!ready()||(!force&&controlMode==='auto')||active||action||supervisedCmd||armed||document.hidden)return;
     if(!el('real-mode-safe').checked){modeNotice='차체 및 베드 안전 확인란을 먼저 체크하세요.';log('자동운전 선택 대기 · 안전 확인 필요');render();return;}
     modeNotice='';confirmedLevelId='';levelInitRequest='';log('자동운전 모드 선택 · RESETSTOP 전송');
     controlMode='auto_pending';render();
-    if(!send('RESETSTOP',true)){controlMode='none';render();}
+    if(!send('RESETSTOP',true,{load_present:el('real-bed-load').checked})){controlMode='none';render();}
   }
   function stopForContext(reason){if(supervisedCmd==='BED_JOG'){endJog(reason);return;}if(controlMode==='manual')stop(reason);else emergency(reason);}
   function startBedInitialLevel(){
